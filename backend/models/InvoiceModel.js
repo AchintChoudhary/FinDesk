@@ -13,6 +13,7 @@ const InvoiceSchema = mongoose.Schema({
     invoiceNumber: String,
     type: String,
     creator: [String],
+    shareToken: String,
     totalAmountReceived: Number,
     client: { name: String, email: String, phone: String, address: String },
     paymentRecords: [ {amountPaid: Number, datePaid: Date, paymentMethod: String, note: String, paidBy: String } ],

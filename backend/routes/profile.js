@@ -1,14 +1,13 @@
-import express from 'express'
-import { getProfiles, createProfile, updateProfile, deleteProfile, getProfile, getProfilesByUser } from '../controllers/profile.js'
+import express from 'express';
+import auth from '../middleware/auth.js';
+import { getProfiles, createProfile, updateProfile, deleteProfile, getProfile, getProfilesByUser } from '../controllers/profile.js';
 
-const router = express.Router()
+const router = express.Router();
 
-router.get('/:id', getProfile)
-// router.get('/', getProfiles)
-router.get('/', getProfilesByUser)
-router.post('/', createProfile)
-router.patch('/:id', updateProfile)
-router.delete('/:id', deleteProfile)
+router.get('/:id', auth, getProfile);
+router.get('/', auth, getProfilesByUser);
+router.post('/', auth, createProfile);
+router.patch('/:id', auth, updateProfile);
+router.delete('/:id', auth, deleteProfile);
 
-
-export default router
+export default router;

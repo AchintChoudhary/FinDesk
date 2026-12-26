@@ -24,7 +24,7 @@ import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import Spinner from '../Spinner/Spinner'
 
 import ProgressButton from 'react-progress-button'
-import axios from 'axios';
+import { createPdf, sendPdfEmail } from '../../api/index';
 import { saveAs } from 'file-saver';
 import Modal from '../Payments/Modal'
 import PaymentHistory from './PaymentHistory'
@@ -88,31 +88,16 @@ const InvoiceDetails = () => {
 
   const createAndDownloadPdf = () => {
     setDownloadStatus('loading')
-    axios.post(`${import.meta.env.VITE_API || 'http://localhost:5000'}/create-pdf`, 
-    { name: invoice.client.name,
-      address: invoice.client.address,
-      phone: invoice.client.phone,
-      email: invoice.client.email,
-      dueDate: invoice.dueDate,
-      date: invoice.createdAt,
-      id: invoice.invoiceNumber,
-      notes: invoice.notes,
-      subTotal: toCommas(invoice.subTotal),
-      total: toCommas(invoice.total),
-      type: invoice.type,
-      vat: invoice.vat,
-      items: invoice.items,
-      status: invoice.status,
-      totalAmountReceived: toCommas(totalAmountReceived),
-      balanceDue: toCommas(total - totalAmountReceived),
-      company: company,
-  })
-      .then(() => axios.get(`${import.meta.env.VITE_API || 'http://localhost:5000'}/fetch-pdf`, { responseType: 'blob' }))
+    createPdf(invoice._id)
       .then((res) => {
         const pdfBlob = new Blob([res.data], { type: 'application/pdf' });
-
         saveAs(pdfBlob, 'invoice.pdf')
-      }).then(() =>  setDownloadStatus('success'))
+        setDownloadStatus('success')
+      })
+      .catch((error) => {
+        console.error(error)
+        setDownloadStatus('error')
+      })
   }
 
 
@@ -120,28 +105,8 @@ const InvoiceDetails = () => {
   const sendPdf = (e) => {
     e.preventDefault()
     setSendStatus('loading')
-    axios.post(`${import.meta.env.VITE_API || 'http://localhost:5000'}/send-pdf`, 
-    { name: invoice.client.name,
-      address: invoice.client.address,
-      phone: invoice.client.phone,
-      email: invoice.client.email,
-      dueDate: invoice.dueDate,
-      date: invoice.createdAt,
-      id: invoice.invoiceNumber,
-      notes: invoice.notes,
-      subTotal: toCommas(invoice.subTotal),
-      total: toCommas(invoice.total),
-      type: invoice.type,
-      vat: invoice.vat,
-      items: invoice.items,
-      status: invoice.status,
-      totalAmountReceived: toCommas(totalAmountReceived),
-      balanceDue: toCommas(total - totalAmountReceived),
-      link: `${import.meta.env.VITE_URL || 'http://localhost:3000'}/invoice/${invoice._id}`,
-      company: company,
-  })
-  // .then(() => console.log("invoice sent successfully"))
-  .then(() => setSendStatus('success'))
+    sendPdfEmail(invoice._id)
+      .then(() => setSendStatus('success'))
       .catch((error) => {
         console.log(error)
         setSendStatus('error')

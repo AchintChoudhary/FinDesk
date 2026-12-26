@@ -1,31 +1,35 @@
-import express from 'express';
 import mongoose from 'mongoose';
-
 import ProfileModel from '../models/ProfileModel.js';
 
-const router = express.Router();
-
-export const getProfiles = async (req, res) => { 
+export const getProfiles = async (req, res) => {
   try {
-      const allProfiles = await ProfileModel.find().sort({ _id: -1 });
-              
-      res.status(200).json(allProfiles);
+    const allProfiles = await ProfileModel.find({ userId: req.userId }).sort({ _id: -1 });
+    return res.status(200).json(allProfiles);
   } catch (error) {
-      res.status(404).json({ message: error.message });
+    return res.status(500).json({ message: error.message });
   }
-}
+};
 
-export const getProfile = async (req, res) => { 
+export const getProfile = async (req, res) => {
   const { id } = req.params;
 
-  try {
-      const profile = await ProfileModel.findById(id);
-      
-      res.status(200).json(profile);
-  } catch (error) {
-      res.status(404).json({ message: error.message });
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(404).json({ message: 'No profile with that id' });
   }
-}
+
+  try {
+    const profile = await ProfileModel.findById(id);
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    if (!profile.userId?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    return res.status(200).json(profile);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
 export const createProfile = async (req, res) => {
   const {
@@ -33,102 +37,103 @@ export const createProfile = async (req, res) => {
     email,
     phoneNumber,
     businessName,
-    contactAddress, 
+    contactAddress,
+    paymentDetails,
     logo,
     website,
-    userId,
-   } = req.body;
-  
-  
+  } = req.body;
+
   const newProfile = new ProfileModel({
     name,
     email,
     phoneNumber,
     businessName,
-    contactAddress, 
+    contactAddress,
+    paymentDetails,
     logo,
     website,
-    userId,
-    createdAt: new Date().toISOString() 
-  })
+    userId: [req.userId],
+  });
 
   try {
-    const existingUser = await ProfileModel.findOne({ email })
-
-    if(existingUser) return res.status(404).json({ message: "Profile already exist" })
-      await newProfile.save();
-
-      res.status(201).json(newProfile );
+    const existingUser = await ProfileModel.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({ message: 'Profile already exist' });
+    }
+    await newProfile.save();
+    return res.status(201).json(newProfile);
   } catch (error) {
-      res.status(409).json({ message: error.message });
+    return res.status(409).json({ message: error.message });
   }
-}
-
-
+};
 
 export const getProfilesByUser = async (req, res) => {
-  const { searchQuery } = req.query;
-
   try {
-      // const email = new RegExp(searchQuery, "i");
-
-      const profile = await ProfileModel.findOne({ userId: searchQuery });
-
-      res.json({ data: profile });
-  } catch (error) {    
-      res.status(404).json({ message: error.message });
+    const profile = await ProfileModel.findOne({ userId: req.userId });
+    return res.json({ data: profile });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
   }
-}
-
-
+};
 
 export const getProfilesBySearch = async (req, res) => {
-  const { searchQuery } = req.query;
-
   try {
-      const name = new RegExp(searchQuery, "i");
-      const email = new RegExp(searchQuery, "i");
-
-      const profiles = await ProfileModel.find({ $or: [ { name }, { email } ] });
-
-      res.json({ data: profiles });
-  } catch (error) {    
-      res.status(404).json({ message: error.message });
+    const profile = await ProfileModel.find({ userId: req.userId });
+    return res.json({ data: profile });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
   }
-}
-
+};
 
 export const updateProfile = async (req, res) => {
-  const { id: _id } = req.params
-  const profile = req.body
+  const { id: _id } = req.params;
+  const profile = { ...req.body };
+  delete profile.userId;
 
-  if(!mongoose.Types.ObjectId.isValid(_id)) return res.status(404).send('No client with that id')
+  if (!mongoose.Types.ObjectId.isValid(_id)) {
+    return res.status(404).json({ message: 'No profile with that id' });
+  }
 
-  const updatedProfile = await ProfileModel.findByIdAndUpdate(_id, {...profile, _id}, { new: true})
+  try {
+    const existing = await ProfileModel.findById(_id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    if (!existing.userId?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
 
-  res.json(updatedProfile)
-}
+    const updatedProfile = await ProfileModel.findByIdAndUpdate(
+      _id,
+      { ...profile, _id },
+      { new: true }
+    );
 
+    return res.json(updatedProfile);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
-  export const deleteProfile = async (req, res) => {
-    const { id } = req.params;
+export const deleteProfile = async (req, res) => {
+  const { id } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(404).send(`No profile with id: ${id}`);
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(404).json({ message: `No profile with id: ${id}` });
+  }
+
+  try {
+    const existing = await ProfileModel.findById(id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+    if (!existing.userId?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
 
     await ProfileModel.findByIdAndDelete(id);
-
-    res.json({ message: "Profile deleted successfully." });
-}
-
-
-
-// // Function call
-// ProfileModel.insertMany([
-//   { name: 'Gourav', age: 20},
-//   { name: 'Kartik', age: 20},
-//   { name: 'Niharika', age: 20}
-// ]).then(function(){
-//   console.log("Data inserted")  // Success
-// }).catch(function(error){
-//   console.log(error)      // Failure
-// });
+    return res.json({ message: 'Profile deleted successfully.' });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};

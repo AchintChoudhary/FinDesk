@@ -11,8 +11,26 @@ API.interceptors.request.use((req) => {
     return req
 })
 
+API.interceptors.response.use(
+    (res) => res,
+    (error) => {
+        if (error?.response?.status === 401) {
+            localStorage.removeItem('profile')
+            const path = window.location.pathname
+            const hasShareToken = new URLSearchParams(window.location.search).has('token')
+            if (!['/login', '/forgot'].includes(path) && !path.startsWith('/reset') && !hasShareToken) {
+                window.location.href = '/login'
+            }
+        }
+        return Promise.reject(error)
+    }
+)
+
+export const createPdf = (invoiceId) => API.post('/create-pdf', { invoiceId }, { responseType: 'blob' })
+export const sendPdfEmail = (invoiceId) => API.post('/send-pdf', { invoiceId })
+
 // export const fetchInvoices =() => API.get('/invoices')
-export const fetchInvoice =(id) => API.get(`/invoices/${id}`)
+export const fetchInvoice =(id, token = '') => API.get(`/invoices/${id}${token ? `?token=${encodeURIComponent(token)}` : ''}`)
 export const addInvoice =( invoice ) => API.post('/invoices', invoice)
 export const updateInvoice = (id, updatedInvoice) => API.patch(`/invoices/${id}`, updatedInvoice)
 export const deleteInvoice =(id) => API.delete(`/invoices/${id}`)

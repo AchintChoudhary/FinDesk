@@ -1,103 +1,145 @@
+import crypto from 'crypto';
+import mongoose from 'mongoose';
+import InvoiceModel from '../models/InvoiceModel.js';
 
-import express from 'express'
-import mongoose from 'mongoose'
-
-import InvoiceModel from '../models/InvoiceModel.js'
+const tokensMatch = (provided, expected) => {
+  if (typeof provided !== 'string' || typeof expected !== 'string') return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
 
 export const getInvoicesByUser = async (req, res) => {
-    const { searchQuery = '' } = req.query;
-
-    try {
-        if (!searchQuery || searchQuery === 'undefined') {
-            return res.status(200).json({ data: [] });
-        }
-
-        const invoices = await InvoiceModel.find({ creator: searchQuery });
-
-        res.status(200).json({ data: invoices });
-    } catch (error) {    
-        res.status(500).json({ message: error.message });
-    }
-}
-
+  try {
+    const invoices = await InvoiceModel.find({ creator: req.userId });
+    return res.status(200).json({ data: invoices });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
 export const getTotalCount = async (req, res) => {
-    const {searchQuery} = req.query;
-
-    try {
-        // const invoices = await InvoiceModel.find({ creator: searchQuery });
-        const totalCount = await InvoiceModel.countDocuments({ creator: searchQuery });
-
-        res.status(200).json(totalCount);
-    } catch (error) {    
-        res.status(404).json({ message: error.message });
-    }
-}
-
+  try {
+    const totalCount = await InvoiceModel.countDocuments({ creator: req.userId });
+    return res.status(200).json(totalCount);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
 export const getInvoices = async (req, res) => {
-
-    try {
-        const allInvoices = await InvoiceModel.find({}).sort({_id:-1}) 
-
-        res.status(200).json(allInvoices)
-
-    } catch (error) {
-        res.status(409).json(error.message)
-        
-    }
-    
-}
-
-
-
+  try {
+    const allInvoices = await InvoiceModel.find({ creator: req.userId }).sort({ _id: -1 });
+    return res.status(200).json(allInvoices);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
 export const createInvoice = async (req, res) => {
+  const invoice = { ...req.body };
+  delete invoice._id;
+  delete invoice.creator;
 
-    const invoice = req.body
+  const newInvoice = new InvoiceModel({
+    ...invoice,
+    creator: [req.userId],
+    shareToken: crypto.randomBytes(32).toString('hex'),
+  });
 
-    const newInvoice = new InvoiceModel(invoice)
+  try {
+    await newInvoice.save();
+    return res.status(201).json(newInvoice);
+  } catch (error) {
+    return res.status(409).json({ message: error.message });
+  }
+};
 
-    try {
-        await newInvoice.save()
-        res.status(201).json(newInvoice)
-    } catch (error) {
-        res.status(409).json(error.message)
+export const getInvoice = async (req, res) => {
+  const { id } = req.params;
+  const { token } = req.query;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(404).json({ message: 'No invoice with that id' });
+  }
+
+  try {
+    const invoice = await InvoiceModel.findById(id);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
     }
 
-}
+    const isOwner = Boolean(req.userId && invoice.creator?.includes(req.userId));
+    const hasValidShareToken = Boolean(token && invoice.shareToken && tokensMatch(token, invoice.shareToken));
 
-export const getInvoice = async (req, res) => { 
-    const { id } = req.params;
-
-    try {
-        const invoice = await InvoiceModel.findById(id);
-        
-        res.status(200).json(invoice);
-    } catch (error) {
-        res.status(409).json({ message: error.message });
+    if (!isOwner && !hasValidShareToken) {
+      return res.status(req.userId ? 403 : 401).json({ message: req.userId ? 'Forbidden' : 'Authentication required' });
     }
-}
 
+    if (isOwner) {
+      return res.status(200).json(invoice);
+    }
+
+    const publicInvoice = invoice.toObject();
+    delete publicInvoice.creator;
+    delete publicInvoice.shareToken;
+    return res.status(200).json(publicInvoice);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
 export const updateInvoice = async (req, res) => {
-    const { id: _id } = req.params
-    const invoice = req.body
+  const { id: _id } = req.params;
+  const invoice = { ...req.body };
+  delete invoice.creator;
+  delete invoice.shareToken;
 
-    if(!mongoose.Types.ObjectId.isValid(_id)) return res.status(404).send('No invoice with that id')
+  if (!mongoose.Types.ObjectId.isValid(_id)) {
+    return res.status(404).json({ message: 'No invoice with that id' });
+  }
 
-    const updatedInvoice = await InvoiceModel.findByIdAndUpdate(_id, {...invoice, _id}, { new: true})
+  try {
+    const existing = await InvoiceModel.findById(_id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+    if (!existing.creator?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
 
-    res.json(updatedInvoice)
-}
+    const updatedInvoice = await InvoiceModel.findByIdAndUpdate(
+      _id,
+      { ...invoice, _id },
+      { new: true }
+    );
 
+    return res.json(updatedInvoice);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
 
 export const deleteInvoice = async (req, res) => {
-    const { id } = req.params
+  const { id } = req.params;
 
-    if(!mongoose.Types.ObjectId.isValid(id)) return res.status(404).send('No invoice with that id')
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(404).json({ message: 'No invoice with that id' });
+  }
 
-    await InvoiceModel.findByIdAndDelete(id)
+  try {
+    const existing = await InvoiceModel.findById(id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+    if (!existing.creator?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
 
-    res.json({message: 'Invoice deleted successfully'})
-}
+    await InvoiceModel.findByIdAndDelete(id);
+    return res.json({ message: 'Invoice deleted successfully' });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};

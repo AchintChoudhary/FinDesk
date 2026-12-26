@@ -1,114 +1,190 @@
+import crypto from 'crypto';
+import express from 'express';
+import cors from 'cors';
+import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+import nodemailer from 'nodemailer';
+import puppeteer from 'puppeteer';
+import rateLimit from 'express-rate-limit';
 
+import auth from './middleware/auth.js';
+import InvoiceModel from './models/InvoiceModel.js';
+import ProfileModel from './models/ProfileModel.js';
+import invoiceRoutes from './routes/invoices.js';
+import clientRoutes from './routes/clients.js';
+import userRoutes from './routes/userRoutes.js';
+import profileRoutes from './routes/profile.js';
+import pdfTemplate from './documents/index.js';
+import emailTemplate from './documents/email.js';
 
+dotenv.config();
 
-import express from 'express'
-import cors from 'cors'
-import mongoose from 'mongoose'
-import dotenv from 'dotenv'
-import nodemailer from 'nodemailer'
-import pdf from 'html-pdf'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
+const app = express();
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+app.use(express.json({ limit: '30mb', extended: true }));
+app.use(express.urlencoded({ limit: '30mb', extended: true }));
+app.use(cors());
 
-import invoiceRoutes from './routes/invoices.js'
-import clientRoutes from './routes/clients.js'
-import userRoutes from './routes/userRoutes.js'
+app.use('/invoices', invoiceRoutes);
+app.use('/clients', clientRoutes);
+app.use('/users', userRoutes);
+app.use('/profiles', profileRoutes);
 
-import profile from './routes/profile.js'
-import pdfTemplate from './documents/index.js'
-// import invoiceTemplate from './documents/invoice.js'
-import emailTemplate from './documents/email.js'
-
-const app = express()
-dotenv.config()
-
-app.use(express.json({ limit: "30mb", extended: true }))
-app.use(express.urlencoded({ limit: "30mb", extended: true }))
-app.use(cors())
-
-app.use('/invoices', invoiceRoutes)
-app.use('/clients', clientRoutes)
-app.use('/users', userRoutes)
-app.use('/profiles', profile)
-
-// NODEMAILER TRANSPORT FOR SENDING INVOICE VIA EMAIL
 const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port : process.env.SMTP_PORT,
-    auth: {
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT) || 587,
+  auth: {
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS
-    },
-    tls:{
-        rejectUnauthorized:false
+    pass: process.env.SMTP_PASS,
+  },
+});
+
+const emailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many email requests, please try again later.' },
+});
+
+const generatePdfBuffer = async (html) => {
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    return await page.pdf({ format: 'A4', printBackground: true });
+  } finally {
+    await browser.close();
+  }
+};
+
+const formatNumber = (val) =>
+  Number(val || 0).toLocaleString('en-US');
+
+const buildInvoicePayload = (invoice, company, link = '') => {
+  const totalAmountReceived = (invoice.paymentRecords || []).reduce(
+    (sum, rec) => sum + Number(rec.amountPaid || 0),
+    0
+  );
+  const balanceDue = Number(invoice.total || 0) - totalAmountReceived;
+
+  return {
+    name: invoice.client?.name || '',
+    address: invoice.client?.address || '',
+    phone: invoice.client?.phone || '',
+    email: invoice.client?.email || '',
+    dueDate: invoice.dueDate,
+    date: invoice.createdAt,
+    id: invoice.invoiceNumber,
+    notes: invoice.notes || '',
+    subTotal: formatNumber(invoice.subTotal),
+    total: formatNumber(invoice.total),
+    type: invoice.type || 'Invoice',
+    vat: invoice.vat || 0,
+    items: invoice.items || [],
+    status: invoice.status || 'Unpaid',
+    totalAmountReceived: formatNumber(totalAmountReceived),
+    balanceDue: formatNumber(balanceDue),
+    company: company || {},
+    link,
+  };
+};
+
+// SEND PDF INVOICE VIA EMAIL (authenticated, rate-limited, DB-backed)
+app.post('/send-pdf', auth, emailLimiter, async (req, res) => {
+  const invoiceId = req.body?.invoiceId || req.body?.id;
+  if (!mongoose.Types.ObjectId.isValid(invoiceId)) {
+    return res.status(400).json({ message: 'Valid invoiceId is required' });
+  }
+
+  try {
+    const invoice = await InvoiceModel.findById(invoiceId);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
     }
-})
+    if (!invoice.creator?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    if (!invoice.client?.email) {
+      return res.status(400).json({ message: 'Client email is missing' });
+    }
 
+    if (!invoice.shareToken) {
+      invoice.shareToken = crypto.randomBytes(32).toString('hex');
+      await invoice.save();
+    }
 
-var options = { format: 'A4' };
-//SEND PDF INVOICE VIA EMAIL
-app.post('/send-pdf', (req, res) => {
-    const { email, company } = req.body
+    const company = await ProfileModel.findOne({ userId: req.userId });
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const link = `${frontendUrl}/invoice/${invoice._id}?token=${invoice.shareToken}`;
+    const payload = buildInvoicePayload(invoice, company, link);
 
-    // pdf.create(pdfTemplate(req.body), {}).toFile('invoice.pdf', (err) => {
-    pdf.create(pdfTemplate(req.body), options).toFile('invoice.pdf', (err) => {
-        if (err) {
-            return res.status(500).send(err);
-        }
+    const pdfBuffer = await generatePdfBuffer(pdfTemplate(payload));
 
-        transporter.sendMail({
-            from: `FinDesk <hello@findesk.com>`,
-            to: `${email}`,
-            replyTo: `${company?.email || ''}`,
-            subject: `Invoice from ${company?.businessName ? company.businessName : company?.name}`,
-            text: `Invoice from ${company?.businessName ? company.businessName : company?.name}`,
-            html: emailTemplate(req.body),
-            attachments: [{
-                filename: 'invoice.pdf',
-                path: `${__dirname}/invoice.pdf`
-            }]
-        }, (mailErr) => {
-            if (mailErr) {
-                return res.status(500).send(mailErr);
-            }
-            return res.sendStatus(200);
-        });
+    await transporter.sendMail({
+      from: 'FinDesk <hello@findesk.com>',
+      to: invoice.client.email,
+      replyTo: company?.email || undefined,
+      subject: `Invoice from ${company?.businessName || company?.name || 'FinDesk'}`,
+      text: `Invoice from ${company?.businessName || company?.name || 'FinDesk'}`,
+      html: emailTemplate(payload),
+      attachments: [
+        {
+          filename: 'invoice.pdf',
+          content: pdfBuffer,
+        },
+      ],
     });
+
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error('send-pdf error:', error);
+    return res.status(500).json({ message: 'Failed to send invoice PDF' });
+  }
 });
 
+// CREATE AND RETURN PDF INVOICE IN MEMORY (authenticated, DB-backed)
+app.post('/create-pdf', auth, async (req, res) => {
+  const invoiceId = req.body?.invoiceId || req.body?.id;
+  if (!mongoose.Types.ObjectId.isValid(invoiceId)) {
+    return res.status(400).json({ message: 'Valid invoiceId is required' });
+  }
 
-//Problems downloading and sending invoice
-// npm install html-pdf -g
-// npm link html-pdf
-// npm link phantomjs-prebuilt
+  try {
+    const invoice = await InvoiceModel.findById(invoiceId);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+    if (!invoice.creator?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
 
-//CREATE AND SEND PDF INVOICE
-app.post('/create-pdf', (req, res) => {
-    pdf.create(pdfTemplate(req.body), {}).toFile('invoice.pdf', (err) => {
-        if (err) {
-            return res.status(500).send(err);
-        }
-        res.sendStatus(200);
+    const company = await ProfileModel.findOne({ userId: req.userId });
+    const payload = buildInvoicePayload(invoice, company);
+    const pdfBuffer = await generatePdfBuffer(pdfTemplate(payload));
+
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'attachment; filename="invoice.pdf"',
     });
+    return res.send(pdfBuffer);
+  } catch (error) {
+    console.error('create-pdf error:', error);
+    return res.status(500).json({ message: 'Failed to generate invoice PDF' });
+  }
 });
-
-//SEND PDF INVOICE
-app.get('/fetch-pdf', (req, res) => {
-     res.sendFile(`${__dirname}/invoice.pdf`)
-})
-
 
 app.get('/', (req, res) => {
-    res.send('SERVER IS RUNNING')
-  })
+  res.send('SERVER IS RUNNING');
+});
 
-const DB_URL = process.env.DB_URL
-const PORT = process.env.PORT || 5000
+const DB_URL = process.env.DB_URL;
+const PORT = process.env.PORT || 5000;
 
-mongoose.connect(DB_URL)
-    .then(() => app.listen(PORT, () => console.log(`Server running on port: ${PORT}`)))
-    .catch((error) => console.log(error.message))
-
+mongoose
+  .connect(DB_URL)
+  .then(() => app.listen(PORT, () => console.log(`Server running on port: ${PORT}`)))
+  .catch((error) => console.log(error.message));

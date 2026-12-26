@@ -1,14 +1,14 @@
-import express from 'express'
-import {createInvoice, updateInvoice, deleteInvoice, getInvoice, getInvoicesByUser, getTotalCount } from '../controllers/invoices.js'
+import express from 'express';
+import auth, { optionalAuth } from '../middleware/auth.js';
+import { createInvoice, updateInvoice, deleteInvoice, getInvoice, getInvoicesByUser, getTotalCount } from '../controllers/invoices.js';
 
-const router = express.Router()
+const router = express.Router();
 
-router.get('/count', getTotalCount) //use to generate invoice serial number
-router.get('/:id', getInvoice)
-router.get('/', getInvoicesByUser)
-router.post('/', createInvoice)
-router.patch('/:id', updateInvoice)
-router.delete('/:id', deleteInvoice)
+router.get('/count', auth, getTotalCount);
+router.get('/:id', optionalAuth, getInvoice);
+router.get('/', auth, getInvoicesByUser);
+router.post('/', auth, createInvoice);
+router.patch('/:id', auth, updateInvoice);
+router.delete('/:id', auth, deleteInvoice);
 
-
-export default router
+export default router;
