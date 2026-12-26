@@ -93,6 +93,9 @@ const AddClient = ({ setOpen, open, currentId, setCurrentId }) => {
   }
 
   const handleClose = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setOpen(false);
   };
 
@@ -119,6 +122,7 @@ const AddClient = ({ setOpen, open, currentId, setCurrentId }) => {
     <div>
       <form >
         <Dialog
+          disableRestoreFocus
           onClose={(e, reason) => {
             if (reason !== 'backdropClick') {
               handleClose()

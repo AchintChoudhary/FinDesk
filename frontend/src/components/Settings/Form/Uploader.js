@@ -24,33 +24,35 @@ export default function Uploader({ form, setForm }) {
     },[file])
 
   const onDrop = useCallback((acceptedFiles) => {
-    const url = "https://api.cloudinary.com/v1_1/almpo/image/upload";
+    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+    if (!cloudName || !uploadPreset) {
+      console.error('Cloudinary configuration (VITE_CLOUDINARY_CLOUD_NAME / VITE_CLOUDINARY_UPLOAD_PRESET) is missing.');
+      return;
+    }
+    const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
 
     acceptedFiles.forEach(async (acceptedFile) => {
-    //   const { signature, timestamp } = await getSignature();
-
       const formData = new FormData();
       formData.append("file", acceptedFile);
-      formData.append(
-        "upload_preset",
-        "invoice"
-      );
-      
+      formData.append("upload_preset", uploadPreset);
+
       const response = await fetch(url, {
         method: "post",
         body: formData,
       });
       setProgress(100)
       const data = await response.json();
-      
       setFile(data.secure_url)
-      console.log(data)
     });
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accepts: "image/*,application/pdf",
+    accept: {
+      'image/*': [],
+      'application/pdf': [],
+    },
     multiple: false,
   });
 

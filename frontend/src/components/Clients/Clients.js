@@ -91,7 +91,7 @@ TablePaginationActions.propTypes = {
 const Clients = ({ setOpen, setCurrentId, clients }) => {
     
   const [page, setPage] = React.useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(clients.length);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
       // eslint-disable-next-line 
       const [openSnackbar, closeSnackbar] = useSnackbar()
 

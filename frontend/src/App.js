@@ -22,7 +22,7 @@ function App() {
 
   return (
     <div>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <SnackbarProvider>
      {user && <NavBar />} 
       <Header />

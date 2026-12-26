@@ -7,11 +7,7 @@ const ClientSchema = mongoose.Schema({
     phone: String,
     address: String,
     userId: [String],
-    createdAt: {
-        type: Date,
-        default: new Date()
-    }
-})
+}, { timestamps: true })
 
 const ClientModel = mongoose.model('ClientModel', ClientSchema)
 export default ClientModel

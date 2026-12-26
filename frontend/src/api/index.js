@@ -56,3 +56,5 @@ export const fetchProfilesByUser = (searchQuery = {}) => API.get(`/profiles?sear
 export const createProfile = (newProfile) => API.post('/profiles', newProfile);
 export const updateProfile = (id, updatedProfile) => API.patch(`/profiles/${id}`, updatedProfile);
 export const deleteProfile = (id) => API.delete(`/profiles/${id}`);
+
+export default API;

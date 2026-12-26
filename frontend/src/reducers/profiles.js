@@ -21,9 +21,21 @@ const profilesReducer = (state = { isLoading: true, profiles: [] }, action) => {
       return {...state, profile: action.payload }
     
     case CREATE_PROFILE:
-      return {...state, profiles: [...state.profiles, action.payload]}
+      return {
+        ...state,
+        profiles: Array.isArray(state.profiles)
+          ? [...state.profiles, action.payload]
+          : action.payload,
+      };
     case UPDATE_PROFILE:
-      return {...state, profiles: state.profiles.map((profile) => (profile._id === action.payload._id ? action.payload : profile))}
+      return {
+        ...state,
+        profiles: Array.isArray(state.profiles)
+          ? state.profiles.map((profile) =>
+              profile._id === action.payload._id ? action.payload : profile
+            )
+          : action.payload,
+      };
     case DELETE_PROFILE:
       return {...state, profiles: state.profiles.filter((profile) => profile._id !== action.payload)}
     default:

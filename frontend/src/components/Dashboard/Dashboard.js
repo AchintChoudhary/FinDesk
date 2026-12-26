@@ -20,7 +20,7 @@ const Dashboard = () => {
     const user = JSON.parse(localStorage.getItem('profile'))
     const { invoices, isLoading } = useSelector((state) => state?.invoices)
     // const unpaid = invoices?.filter((invoice) => (invoice.status === 'Unpaid') || (invoice.status === 'Partial'))
-    const overDue = invoices?.filter((invoice) => invoice.dueDate <= new Date().toISOString())
+    const overDue = invoices?.filter((invoice) => invoice.status !== 'Paid' && invoice.dueDate && new Date(invoice.dueDate) < new Date())
 
 
     let paymentHistory = []
@@ -202,7 +202,7 @@ const Dashboard = () => {
                             </tr>
                             )}
                             
-                            {sortHistoryByDate.slice(-10).map((record) => (
+                            {sortHistoryByDate.slice(0, 10).map((record) => (
                             <tr  className={styles.tableRow} key={record._id}>
                                 <td><button>{record?.paidBy?.charAt(0)}</button></td>
                                 <td>{record.paidBy}</td>

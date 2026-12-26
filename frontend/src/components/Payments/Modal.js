@@ -74,7 +74,12 @@ const Modal = ({ setOpen, open, invoice }) => {
 
     useEffect(() => {
       if(invoice) {
-        setPayment({...payment, amountPaid: Number(invoice.total) - Number(invoice.totalAmountReceived), paidBy: invoice?.client?.name})
+        const alreadyPaid = (invoice.paymentRecords || []).reduce(
+          (sum, rec) => sum + Number(rec?.amountPaid || 0),
+          0
+        )
+        const remaining = Math.max(0, Number(invoice.total || 0) - alreadyPaid)
+        setPayment((prev) => ({...prev, amountPaid: remaining, paidBy: invoice?.client?.name || ''}))
       }
     },[invoice])
     
@@ -108,6 +113,16 @@ const Modal = ({ setOpen, open, invoice }) => {
 
     const handleSubmitPayment =(e)=> {
         e.preventDefault()
+        const amount = Number(payment.amountPaid)
+        const remaining = Math.max(0, Number(invoice?.total || 0) - Number(totalAmountReceived || 0))
+        if (!Number.isFinite(amount) || amount <= 0) {
+          alert('Please enter a valid payment amount greater than 0.')
+          return
+        }
+        if (amount > remaining) {
+          alert(`Payment amount cannot exceed the remaining balance (${remaining}).`)
+          return
+        }
           dispatch(updateInvoice(invoice._id, updatedInvoice))
           .then(() => {
             handleClose()
@@ -120,6 +135,9 @@ const Modal = ({ setOpen, open, invoice }) => {
   }
     
   const handleClose = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setOpen(false);
   };
 
@@ -135,7 +153,7 @@ const Modal = ({ setOpen, open, invoice }) => {
   return (
     <div>
         <form >
-      <Dialog onClose={handleClose} aria-labelledby="customized-dialog-title" open={open} fullWidth >
+      <Dialog disableRestoreFocus onClose={handleClose} aria-labelledby="customized-dialog-title" open={open} fullWidth >
             <DialogTitle id="customized-dialog-title" onClose={handleClose} style={{paddingLeft: '20px', color: 'white'}}>
            Record Payment
             </DialogTitle>

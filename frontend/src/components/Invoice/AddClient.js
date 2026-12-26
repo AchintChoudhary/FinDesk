@@ -76,6 +76,9 @@ const AddClient = ({ setOpen, open }) => {
   }
     
   const handleClose = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setOpen(false);
   };
 
@@ -106,7 +109,7 @@ const AddClient = ({ setOpen, open }) => {
   return (
     <div>
         <div>
-      <Dialog onClose={handleClose} aria-labelledby="customized-dialog-title" open={open} fullWidth>
+      <Dialog disableRestoreFocus onClose={handleClose} aria-labelledby="customized-dialog-title" open={open} fullWidth>
             <DialogTitle id="customized-dialog-title" onClose={handleClose} style={{paddingLeft: '20px', color: 'white'}}>
                 New Customer
             </DialogTitle>

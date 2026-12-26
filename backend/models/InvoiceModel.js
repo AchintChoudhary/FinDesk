@@ -17,11 +17,7 @@ const InvoiceSchema = mongoose.Schema({
     totalAmountReceived: Number,
     client: { name: String, email: String, phone: String, address: String },
     paymentRecords: [ {amountPaid: Number, datePaid: Date, paymentMethod: String, note: String, paidBy: String } ],
-    createdAt: {
-        type: Date,
-        default: new Date()
-    }
-})
+}, { timestamps: true })
 
 const InvoiceModel = mongoose.model('InvoiceModel', InvoiceSchema)
 export default InvoiceModel

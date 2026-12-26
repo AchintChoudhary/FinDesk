@@ -1,14 +1,17 @@
-FROM node:14-alpine AS builder
-ENV NODE_ENV production
+FROM node:22-alpine
 
-RUN mkdir -p /usr/src/app
+ENV NODE_ENV=production
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+RUN apk add --no-cache chromium nss freetype harfbuzz ca-certificates ttf-freefont
+
 WORKDIR /usr/src/app
 
-COPY server/package.json .
-RUN npm install
-COPY server/ .
+COPY package*.json ./
+RUN npm ci --omit=dev
 
-RUN npm install && npm install nodemon --save-dev
+COPY . .
 
 EXPOSE 5000
-CMD ["yarn", "start-prod"]
+CMD ["npm", "start"]

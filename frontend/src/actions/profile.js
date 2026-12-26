@@ -54,14 +54,13 @@ export const getProfilesBySearch = (searchQuery) => async (dispatch) => {
 
 
 
-export const createProfile = (profile, history) => async (dispatch) => {
+export const createProfile = (profile, openSnackbar) => async (dispatch) => {
   try {
-    // dispatch({ type: START_LOADING })
     const { data } = await api.createProfile(profile);
-    // history.push(`/profiles/${data._id}`)
-
     dispatch({ type: CREATE_PROFILE, payload: data });
-    // dispatch({ type: END_LOADING })
+    if (typeof openSnackbar === 'function') {
+      openSnackbar('Profile created successfully');
+    }
   } catch (error) {
     console.log(error);
   }

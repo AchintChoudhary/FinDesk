@@ -27,7 +27,7 @@ export const signup =(formData, openSnackbar, setLoading) => async(dispatch) => 
         //Sign up the user
         const { data } = await api.signUp(formData)
         dispatch({ type: AUTH, data})
-        const { info } = await api.createProfile({name: data?.result?.name, email: data?.result?.email, userId: data?.result?._id, phoneNumber: '', businessName: '', contactAddress: '', logo: '', website: ''});
+        const { data: info } = await api.createProfile({name: data?.result?.name, email: data?.result?.email, userId: data?.result?._id, phoneNumber: '', businessName: '', contactAddress: '', logo: '', website: ''});
         dispatch({ type: CREATE_PROFILE, payload: info });
         window.location.href="/dashboard"
         // history.push('/dashboard')
@@ -45,8 +45,10 @@ export const signup =(formData, openSnackbar, setLoading) => async(dispatch) => 
 export const forgot =(formData) => async(dispatch) => {
     try {
         await api.forgot(formData)
+        return true
     } catch (error) {
         console.log(error)
+        return false
     }
 }
 

@@ -8,9 +8,10 @@ export const getClient = (id) => async (dispatch) => {
       dispatch({ type: START_LOADING });
       const { data } = await api.fetchClient(id);
       dispatch({ type: FETCH_CLIENT, payload: { client: data } });
-
     } catch (error) {
       console.log(error);
+    } finally {
+      dispatch({ type: END_LOADING });
     }
   };
 
@@ -18,13 +19,13 @@ export const getClient = (id) => async (dispatch) => {
 export const getClientsByUser =(searchQuery) => async (dispatch) => {
     try {
       dispatch({ type: START_LOADING })
-    const  { data: { data } } = await api.fetchClientsByUser(searchQuery)
-      
-      dispatch({ type: FETCH_CLIENTS_BY_USER, payload: data });
-      dispatch({ type: END_LOADING })
+      const { data: { data } } = await api.fetchClientsByUser(searchQuery)
+      dispatch({ type: FETCH_CLIENTS_BY_USER, payload: data || [] });
     } catch (error) {
-      console.log(error.response)
-      
+      console.log(error?.response || error.message)
+      dispatch({ type: FETCH_CLIENTS_BY_USER, payload: [] });
+    } finally {
+      dispatch({ type: END_LOADING })
     }
   }
 
@@ -43,12 +44,10 @@ export const createClient =(client, openSnackbar) => async (dispatch) => {
 
 
 export const updateClient =(id, client, openSnackbar) => async (dispatch) => {
-
-    const { data } = await api.updateClient(id, client)
-    dispatch({ type: UPDATE_CLIENT, payload: data })
-    openSnackbar("Customer updated successfully")
     try {
-        
+        const { data } = await api.updateClient(id, client)
+        dispatch({ type: UPDATE_CLIENT, payload: data })
+        openSnackbar("Customer updated successfully")
     } catch (error) {
         console.log(error)
     }

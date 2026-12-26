@@ -14,10 +14,14 @@ const Forgot = () => {
   const dispatch = useDispatch();
  const user = JSON.parse(localStorage.getItem('profile'))
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    dispatch(forgot({email: form}))
-    window.navigator.onLine ? setStep(1) : setStep(2)
+    if (!window.navigator.onLine) {
+      setStep(2)
+      return
+    }
+    const success = await dispatch(forgot({email: form}))
+    setStep(success ? 1 : 2)
   }
 
   const handleChange = (e) => setForm(e.target.value);

@@ -22,6 +22,9 @@ const InvoiceType = ({ type, setType }) => {
   };
 
   const handleClose = () => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setOpen(false);
   };
 
@@ -30,6 +33,7 @@ const InvoiceType = ({ type, setType }) => {
       <p style={{marginBottom: '-10px', paddingTop: '10px', color: 'gray'}}>Select type</p>
       <Button style={{lineSpacing: 1, fontSize: 35, fontWeight: 700}} onClick={handleClickOpen}>{type? type : 'Invoice'}</Button>
       <Dialog
+        disableRestoreFocus
         disableEscapeKeyDown
         open={open}
         onClose={(event, reason) => {

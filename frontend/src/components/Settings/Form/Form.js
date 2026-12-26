@@ -6,7 +6,7 @@ import { useDispatch } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { Avatar, Button, Paper, Grid, Container } from '@mui/material';
 import Uploader from './Uploader';
-import { getProfilesByUser, updateProfile } from '../../../actions/profile';
+import { getProfilesByUser, updateProfile, createProfile } from '../../../actions/profile';
 import Input from './Input';
 import ProfileDetail from './Profile';
 
@@ -38,10 +38,10 @@ const Settings = () => {
 
 
   useEffect(() => {
-    if(switchEdit === 1) {
+    if(switchEdit === 1 && profiles) {
       setForm(profiles)
     }
-  },[switchEdit])
+  },[switchEdit, profiles])
 
   useEffect(() => {
     dispatch(getProfilesByUser({ search: user?.result?._id || user?.result?.googleId || user?.result?.sub || ''}))
@@ -52,9 +52,17 @@ const Settings = () => {
   
   const handleSubmit = async(e) => {
     e.preventDefault();
-      await dispatch(updateProfile(profiles?._id, form, openSnackbar));
-      setSwitchEdit(0)
-
+    if (profiles?._id) {
+      await dispatch(updateProfile(profiles._id, form, openSnackbar));
+    } else {
+      await dispatch(createProfile({
+        ...form,
+        email: form.email || user?.result?.email || '',
+        name: form.name || user?.result?.name || '',
+        userId: user?.result?._id || user?.result?.sub || user?.result?.googleId,
+      }, openSnackbar));
+    }
+    setSwitchEdit(0);
   };
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });

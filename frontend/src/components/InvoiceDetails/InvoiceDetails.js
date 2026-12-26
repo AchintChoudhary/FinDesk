@@ -54,7 +54,8 @@ const InvoiceDetails = () => {
     const user = JSON.parse(localStorage.getItem('profile'))
 
     useEffect(() => {
-        dispatch(getInvoice(id));
+        const shareToken = new URLSearchParams(location.search).get('token') || '';
+        dispatch(getInvoice(id, shareToken));
       },[id, dispatch, location]);
 
       useEffect(() => {
@@ -211,7 +212,7 @@ if(!invoice) {
                         <Typography variant="subtitle2">{invoice?.businessDetails?.data?.data?.businessName}</Typography>
                         <Typography variant="body2">{invoice?.businessDetails?.data?.data?.email}</Typography>
                         <Typography variant="body2">{invoice?.businessDetails?.data?.data?.phoneNumber}</Typography>
-                        <Typography variant="body2" gutterBottom>{invoice?.businessDetails?.data?.data?.address}</Typography>
+                        <Typography variant="body2" gutterBottom>{invoice?.businessDetails?.data?.data?.contactAddress}</Typography>
                       </Container>
                     )}
                     <Container>
@@ -227,7 +228,7 @@ if(!invoice) {
                     <Typography variant="overline" style={{color: 'gray'}} gutterBottom>Status</Typography>
                     <Typography variant="h6" gutterBottom style={{color: checkStatus()}}>{totalAmountReceived >= total ? 'Paid':status}</Typography>
                     <Typography variant="overline" style={{color: 'gray'}} gutterBottom>Date</Typography>
-                    <Typography variant="body2" gutterBottom>{format(new Date(), 'MMM do yyyy')}</Typography>
+                    <Typography variant="body2" gutterBottom>{invoiceData?.createdAt ? format(new Date(invoiceData.createdAt), 'MMM do yyyy') : format(new Date(), 'MMM do yyyy')}</Typography>
                     <Typography variant="overline" style={{color: 'gray'}} gutterBottom>Due Date</Typography>
                     <Typography variant="body2" gutterBottom>{selectedDate? format(new Date(selectedDate), 'MMM do yyyy') : '27th Sep 2021'}</Typography>
                     <Typography variant="overline" gutterBottom>Amount</Typography>

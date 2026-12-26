@@ -33,7 +33,7 @@ import { createInvoice, getInvoice, updateInvoice } from '../../actions/invoiceA
 import { getClientsByUser } from '../../actions/clientActions'
 import AddClient from './AddClient';
 import InvoiceType from './InvoiceType';
-import axios from 'axios'
+import API from '../../api/index'
 
 const Invoice = () => {
 
@@ -58,17 +58,18 @@ const Invoice = () => {
 
 
     useEffect(() => {
-        getTotalCount()
+        if (!id) {
+            getTotalCount()
+        }
          // eslint-disable-next-line
-    },[location])
+    },[location, id])
 
 
     const getTotalCount = async() => {
         try {
-          const response = await axios.get(`${import.meta.env.VITE_API || 'http://localhost:5000'}/invoices/count?searchQuery=${user?.result?._id}`);
-        //   console.log(response.data);
+          const response = await API.get('/invoices/count');
         //Get total count of invoice from the server and increment by one to serialized numbering of invoice
-        setInvoiceData({...invoiceData, invoiceNumber: (Number(response.data) + 1).toString().padStart(3, '0')})
+        setInvoiceData((prev) => ({...prev, invoiceNumber: (Number(response.data) + 1).toString().padStart(3, '0')}))
         } catch (error) {
           console.error(error);
         }
@@ -78,7 +79,18 @@ const Invoice = () => {
 
 
     useEffect(() => {
-        dispatch(getInvoice(id));
+        if (id) {
+            dispatch(getInvoice(id));
+        } else {
+            setInvoiceData(initialState);
+            setRates(0);
+            setVat(0);
+            setCurrency(currencies[0].value);
+            setClient(null);
+            setType('Invoice');
+            setStatus('Unpaid');
+            setSelectedDate(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+        }
         // eslint-disable-next-line
       }, [id]);
 
@@ -89,7 +101,7 @@ const Invoice = () => {
 
 
     useEffect(() => {
-        if(invoice) {
+        if(id && invoice && invoice._id === id) {
             //Automatically set the default invoice values as the ones in the invoice to be updated
             setInvoiceData(invoice)
             setRates(invoice.rates)
@@ -97,17 +109,20 @@ const Invoice = () => {
             setType(invoice.type)
             setStatus(invoice.status)
             setSelectedDate(invoice.dueDate)
+            if (invoice.currency) {
+                setCurrency(invoice.currency)
+            }
         }
-    }, [invoice])
+    }, [invoice, id])
 
  
     useEffect(() => {
         if(type === 'Receipt') {
             setStatus('Paid')
-        } else {
+        } else if (!id) {
             setStatus('Unpaid')
         }
-    },[type])
+    },[type, id])
     
     const defaultProps = {
         options: currencies,
@@ -139,22 +154,14 @@ const Invoice = () => {
     }
 
     useEffect(() => {
-            //Get the subtotal
-            const subTotal =()=> {
-            var arr = document.getElementsByName("amount");
-            var subtotal = 0;
-            for(var i = 0; i < arr.length; i++) {
-                if(arr[i].value) {
-                    subtotal += +arr[i].value;
-                }
-                // document.getElementById("subtotal").value = subtotal;
-                setSubTotal(subtotal)
-            }
-        }
-
-        subTotal()
-       
-    }, [invoiceData])
+        const computedSubTotal = (invoiceData.items || []).reduce((sum, item) => {
+            const qty = Number(item.quantity) || 0;
+            const price = Number(item.unitPrice) || 0;
+            const disc = Number(item.discount) || 0;
+            return sum + (qty * price - (qty * price * disc) / 100);
+        }, 0);
+        setSubTotal(computedSubTotal);
+    }, [invoiceData.items])
 
 
     useEffect(() => {
@@ -178,18 +185,16 @@ const Invoice = () => {
     }
 
     const handleRemoveField =(index) => {
-        const values = invoiceData.items
-        values.splice(index, 1)
-        setInvoiceData((prevState) => ({...prevState, values}))
-        // console.log(values)
+        setInvoiceData((prevState) => ({
+            ...prevState,
+            items: prevState.items.filter((_, i) => i !== index)
+        }))
     }
     
 
-    console.log(invoiceData)
-
     const handleSubmit =  async (e ) => {
         e.preventDefault()
-        if(invoice) {
+        if(id && invoice) {
          dispatch(updateInvoice( invoice._id, {
              ...invoiceData, 
              subTotal: subTotal, 
@@ -263,7 +268,8 @@ const Invoice = () => {
                             backgroundColor: '#f4f4f4',
                             outline: '0px solid transparent'
                         }} 
-                            contenteditable="true"
+                            contentEditable={true}
+                            suppressContentEditableWarning={true}
                             onInput={e => setInvoiceData({
                             ...invoiceData, invoiceNumber: e.currentTarget.textContent})
                             }
@@ -272,7 +278,7 @@ const Invoice = () => {
                             color: 'black',
                             padding: '15px',
                         }} 
-                            contenteditable="false"> {invoiceData.invoiceNumber}</span>
+                            contentEditable={false}> {invoiceData.invoiceNumber}</span>
                         <br/>
                         </div>
                     </Grid>
@@ -433,13 +439,12 @@ const Invoice = () => {
                         <Autocomplete
                                 {...defaultProps}
                                 id="debug"
-                                debug
-                                    renderInput={(params) => <TextField {...params} 
+                                renderInput={(params) => <TextField {...params} 
                                     label="Select currency" 
                                     margin="normal" 
                                     />}
-                                value={currency.value}
-                                onChange={(event, value) => setCurrency(value.value)}
+                                value={currencies.find((c) => c.value === currency) || null}
+                                onChange={(event, value) => value && setCurrency(value.value)}
                                 
                             
                         />

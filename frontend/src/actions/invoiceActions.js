@@ -26,18 +26,12 @@ export const getInvoicesByUser = (searchQuery = { search: '' }) => async (dispat
   }
 
 
-export const getInvoice = (id) => async (dispatch)=> {
-
-    const user = JSON.parse(localStorage.getItem('profile'))
-
+export const getInvoice = (id, token = '') => async (dispatch)=> {
     try {
-        const { data } = await api.fetchInvoice(id)
-        const businessDetails = await api.fetchProfilesByUser({search: user?.result?._id || user?.result?.googleId})
-        const invoiceData = {...data, businessDetails}
-        // console.log(invoiceData)
-        dispatch({ type: GET_INVOICE, payload: invoiceData  })
+        const { data } = await api.fetchInvoice(id, token)
+        dispatch({ type: GET_INVOICE, payload: data })
     } catch (error) {
-        console.log(error.response)
+        console.log(error?.response || error.message)
     }
 }
 
@@ -47,9 +41,10 @@ export const createInvoice =(invoice, navigate) => async (dispatch) => {
         const { data } = await api.addInvoice(invoice)
         dispatch({ type: ADD_NEW, payload: data })
         navigate(`/invoice/${data._id}`)
-        dispatch({ type: END_LOADING })
     } catch (error) {
         console.log(error)
+    } finally {
+        dispatch({ type: END_LOADING })
     }
 }
 

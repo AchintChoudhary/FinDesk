@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import InvoiceModel from '../models/InvoiceModel.js';
+import ProfileModel from '../models/ProfileModel.js';
 
 const tokensMatch = (provided, expected) => {
   if (typeof provided !== 'string' || typeof expected !== 'string') return false;
@@ -77,14 +78,27 @@ export const getInvoice = async (req, res) => {
       return res.status(req.userId ? 403 : 401).json({ message: req.userId ? 'Forbidden' : 'Authentication required' });
     }
 
+    const creatorId = invoice.creator?.[0];
+    const creatorProfile = creatorId ? await ProfileModel.findOne({ userId: creatorId }) : null;
+
     if (isOwner) {
-      return res.status(200).json(invoice);
+      return res.status(200).json({
+        ...invoice.toObject(),
+        businessDetails: { data: { data: creatorProfile } },
+      });
     }
 
     const publicInvoice = invoice.toObject();
     delete publicInvoice.creator;
     delete publicInvoice.shareToken;
-    return res.status(200).json(publicInvoice);
+    const publicProfile = creatorProfile ? creatorProfile.toObject() : null;
+    if (publicProfile) {
+      delete publicProfile.userId;
+    }
+    return res.status(200).json({
+      ...publicInvoice,
+      businessDetails: { data: { data: publicProfile } },
+    });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
