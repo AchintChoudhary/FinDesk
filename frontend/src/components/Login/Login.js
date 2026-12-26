@@ -49,10 +49,15 @@ const Login = () => {
     const googleSuccess = async (res) => {
         const result = jwtDecode(res.credential);
         const token = res?.credential;
-        dispatch(createProfile({name: result?.name, email: result?.email, userId: result?.sub, phoneNumber: '', businessName: '', contactAddress: '', logo: result?.picture, website: ''}))
 
         try {
             dispatch({ type: "AUTH", data: {result, token}})
+
+            try {
+                await dispatch(createProfile({name: result?.name, email: result?.email, userId: result?.sub, phoneNumber: '', businessName: '', contactAddress: '', logo: result?.picture, website: ''}))
+            } catch (profileError) {
+                // Returning user may already have a profile (409 Conflict)
+            }
 
             window.location.href='/dashboard'
             

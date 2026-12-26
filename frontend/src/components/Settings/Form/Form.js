@@ -48,7 +48,11 @@ const Settings = () => {
   },[location, switchEdit])
 
 
+  useEffect(() => {
+    if (profiles) {
       localStorage.setItem('profileDetail', JSON.stringify({...profiles}))
+    }
+  }, [profiles])
   
   const handleSubmit = async(e) => {
     e.preventDefault();
@@ -88,7 +92,7 @@ const Settings = () => {
         borderBottom: 'solid 1px #dddddd',
         paddingBottom: '20px'
         }}>
-        <Avatar style={{width: '100px', height: '100px'}} src={profiles?.logo} alt="" sx={{ m: 1, backgroundColor: 'white' }} />
+        <Avatar style={{width: '100px', height: '100px'}} src={form?.logo || profiles?.logo} alt="" sx={{ m: 1, backgroundColor: 'white' }} />
       </div>
         <form style={{ width: '100%', marginTop: '24px' }} onSubmit={handleSubmit}>
           <Grid container spacing={2}>

@@ -65,13 +65,10 @@ const AddClient = ({ setOpen, open, currentId, setCurrentId }) => {
 
 
   useEffect(() => {
-    var checkId = user?.result?._id
-    if (checkId !== undefined) {
-      setClientData({ ...clientData, userId: [checkId] })
-    } else {
-      setClientData({ ...clientData, userId: [user?.result?.googleId] })
+    const checkId = user?.result?._id || user?.result?.sub || user?.result?.googleId
+    if (checkId) {
+      setClientData((prev) => ({ ...prev, userId: [checkId] }))
     }
-
   }, [location])
 
 

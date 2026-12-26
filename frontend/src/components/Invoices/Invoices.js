@@ -107,7 +107,7 @@ const Invoices = () => {
     // }, [dispatch]);
 
     useEffect(() => {
-      dispatch(getInvoicesByUser({ search: user?.result?._id || user?.result?.googleId}));
+      dispatch(getInvoicesByUser({ search: user?.result?._id || user?.result?.sub || user?.result?.googleId || '' }));
       // eslint-disable-next-line
     },[location])
 
@@ -117,7 +117,6 @@ const Invoices = () => {
     }
 
 
-  const classes = useStyles2();
   const [page, setPage] = React.useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
 
@@ -199,9 +198,9 @@ const headerStyle = { borderBottom: 'none', textAlign: 'center'}
           ).map((row) => (
             <TableRow key={row._id} style={{cursor: 'pointer'}} >
                 <TableCell style={tableStyle} onClick={() => openInvoice(row._id)}> {row.invoiceNumber} </TableCell>
-                <TableCell  style={tableStyle} onClick={() => openInvoice(row._id)} > {row.client.name} </TableCell>
+                <TableCell  style={tableStyle} onClick={() => openInvoice(row._id)} > {row.client?.name} </TableCell>
                 <TableCell style={tableStyle} onClick={() => openInvoice(row._id)} >{row.currency} {row.total? toCommas(row.total): row.total} </TableCell>
-                <TableCell style={tableStyle} onClick={() => openInvoice(row._id)} > {formatDistanceToNow(new Date(row.dueDate), { addSuffix: true })} </TableCell>
+                <TableCell style={tableStyle} onClick={() => openInvoice(row._id)} > {row.dueDate ? formatDistanceToNow(new Date(row.dueDate), { addSuffix: true }) : ''} </TableCell>
                 <TableCell style={tableStyle} onClick={() => openInvoice(row._id)} > <button style={checkStatus(row.status)}>{row.status}</button></TableCell>
              
                 <TableCell style={{...tableStyle, width: '10px'}}>

@@ -28,6 +28,7 @@ API.interceptors.response.use(
 
 export const createPdf = (invoiceId) => API.post('/create-pdf', { invoiceId }, { responseType: 'blob' })
 export const sendPdfEmail = (invoiceId) => API.post('/send-pdf', { invoiceId })
+export const sendOverdueReminder = (id) => API.post(`/invoices/${id}/send-reminder`)
 
 // export const fetchInvoices =() => API.get('/invoices')
 export const fetchInvoice =(id, token = '') => API.get(`/invoices/${id}${token ? `?token=${encodeURIComponent(token)}` : ''}`)

@@ -21,10 +21,12 @@ import { Container, Grid } from '@mui/material';
 import Divider from '@mui/material/Divider';
 import BorderColorIcon from '@mui/icons-material/BorderColor';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import Spinner from '../Spinner/Spinner'
 
 import ProgressButton from 'react-progress-button'
-import { createPdf, sendPdfEmail } from '../../api/index';
+import { createPdf, sendPdfEmail, sendOverdueReminder } from '../../api/index';
 import { saveAs } from 'file-saver';
 import Modal from '../Payments/Modal'
 import PaymentHistory from './PaymentHistory'
@@ -117,6 +119,38 @@ const InvoiceDetails = () => {
 
 const iconSize = {height: '18px', width: '18px', marginRight: '10px', color: 'gray'}
 const [open, setOpen ] = useState(false)
+const [reminderLoading, setReminderLoading] = useState(false)
+
+  const handleWhatsAppShare = () => {
+    const shareUrl = `${import.meta.env.VITE_URL || window.location.origin}/invoice/${invoice._id}${invoice.shareToken ? `?token=${invoice.shareToken}` : ''}`;
+    const balanceDue = Math.max(0, Number(total || 0) - Number(totalAmountReceived || 0));
+    const businessName = company?.businessName || company?.name || 'FinDesk';
+    const dueText = selectedDate ? format(new Date(selectedDate), 'MMM do yyyy') : '';
+    const message = [
+      `Hello ${client?.name || 'there'},`,
+      `Here is your invoice #${invoiceData?.invoiceNumber || ''} from ${businessName}.`,
+      `Balance Due: ${currency} ${toCommas(balanceDue)}${dueText ? ` | Due Date: ${dueText}` : ''}`,
+      `View Invoice: ${shareUrl}`,
+    ].join('\n');
+
+    const cleanPhone = (client?.phone || '').replace(/\D/g, '');
+    const waUrl = cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleSendReminder = async () => {
+    setReminderLoading(true);
+    try {
+      await sendOverdueReminder(invoice._id);
+      openSnackbar('Payment reminder sent to client');
+    } catch (error) {
+      openSnackbar(error?.response?.data?.message || 'Failed to send payment reminder');
+    } finally {
+      setReminderLoading(false);
+    }
+  };
 
 
   function checkStatus() {
@@ -137,7 +171,7 @@ if(!invoice) {
 
     return (
         <div className={styles.PageLayout}>
-           {invoice?.creator?.includes(user?.result?._id || user?.result?.googleId) && (
+           {invoice?.creator?.includes(user?.result?._id || user?.result?.sub || user?.result?.googleId) && (
             <div className={styles.buttons}>
                   <ProgressButton 
                     onClick={sendPdf} 
@@ -170,69 +204,133 @@ if(!invoice) {
                 /> 
                 Record Payment
                 </button>
+
+                <button
+                  className={styles.btn}
+                  onClick={handleWhatsAppShare}
+                >
+                  <WhatsAppIcon style={{ ...iconSize, color: '#25D366' }} />
+                  Share on WhatsApp
+                </button>
+
+                {totalAmountReceived < total && status !== 'Paid' && (
+                  <button
+                    className={styles.btn}
+                    onClick={handleSendReminder}
+                    disabled={reminderLoading}
+                  >
+                    <NotificationsActiveIcon style={{ ...iconSize, color: '#ed6c02' }} />
+                    {reminderLoading ? 'Sending...' : 'Send Reminder'}
+                  </button>
+                )}
             </div>
              )}
 
-             {invoice?.paymentRecords.length !== 0 && (
+             {invoice?.paymentRecords?.length !== 0 && (
                 <PaymentHistory paymentRecords={invoiceData?.paymentRecords} />
              )}
         
             <Modal open={open} setOpen={setOpen} invoice={invoice}/>
             <div className={styles.invoiceLayout}>
-        <Container sx={{ pt: 1, pl: { xs: 2, sm: 5 }, pr: { xs: 2, sm: 1 } }}>
+            <div className={styles.accentBar} />
+        <Container sx={{ pt: 1, pl: { xs: 2, sm: 5 }, pr: { xs: 2, sm: 5 } }}>
         
-            <Grid container justifyContent="space-between" style={{padding: '30px 0px' }}>
-            {!invoice?.creator?.includes(user?.result?._id || user?.result?.googleId || user?.result?.sub) ? 
-            (
-              <Grid item>
-              </Grid>
-            )
-            : (
-                <Grid item onClick={() => navigate('/settings')} style={{cursor: 'pointer'}}>
-                    {company?.logo ? <img src={company?.logo} alt="Logo" className={styles.logo} /> 
-                    :
-                    <h2>{company?.name}</h2>
-                    }
-                </Grid>
-            )}
-                <Grid item style={{marginRight: 40, textAlign: 'right'}}>
-                    <Typography style={{lineSpacing: 1, fontSize: 45, fontWeight: 700, color: 'gray'}} >{Number(total - totalAmountReceived) <= 0 ? 'Receipt' : type}</Typography>
+            <Grid container justifyContent="space-between" alignItems="flex-start" style={{padding: '30px 0px' }}>
+            <Grid item sx={{ display: 'flex', alignItems: 'center' }}>
+              {invoice?.creator?.includes(user?.result?._id || user?.result?.googleId || user?.result?.sub) ? (
+                <img
+                  src={company?.logo || '/logo.png'}
+                  alt="FinDesk"
+                  className={styles.logo}
+                  onClick={() => navigate('/settings')}
+                  style={{ cursor: 'pointer' }}
+                />
+              ) : (
+                company?.logo ? <img src={company.logo} alt="Logo" className={styles.logo} /> : null
+              )}
+            </Grid>
+                <Grid item style={{textAlign: 'right', position: 'relative'}}>
+                    <Typography style={{fontSize: 45, fontWeight: 700, color: 'gray'}} >{Number(total - totalAmountReceived) <= 0 ? 'Receipt' : type}</Typography>
                     <Typography variant="overline" style={{color: 'gray'}} >No: </Typography>
                     <Typography variant="body2">{invoiceData?.invoiceNumber}</Typography>
                 </Grid>
             </Grid >
         </Container>
         <Divider />
-        <Container>
-            <Grid container justifyContent="space-between" style={{marginTop: '40px'}} >
+        <Container sx={{ pl: { xs: 2, sm: 5 }, pr: { xs: 2, sm: 5 } }}>
+            <Grid container justifyContent="space-between" style={{marginTop: '32px'}} >
                 <Grid item>
-                    {invoice?.creator?.includes(user?.result?._id || user?.result?.googleId || user?.result?.sub) && (
-                      <Container style={{marginBottom: '20px'}}>
-                        <Typography variant="overline" style={{color: 'gray'}} gutterBottom>From</Typography>
-                        <Typography variant="subtitle2">{invoice?.businessDetails?.data?.data?.businessName}</Typography>
-                        <Typography variant="body2">{invoice?.businessDetails?.data?.data?.email}</Typography>
-                        <Typography variant="body2">{invoice?.businessDetails?.data?.data?.phoneNumber}</Typography>
-                        <Typography variant="body2" gutterBottom>{invoice?.businessDetails?.data?.data?.contactAddress}</Typography>
-                      </Container>
-                    )}
-                    <Container>
-                        <Typography variant="overline" style={{color: 'gray', paddingRight: '3px'}} gutterBottom>Bill to</Typography>
-                        <Typography variant="subtitle2" gutterBottom>{client.name}</Typography>
+                    {(() => {
+                      const biz = invoice?.businessDetails?.data?.data;
+                      const hasBiz = Boolean(biz?.businessName || biz?.email || biz?.phoneNumber || biz?.contactAddress);
+                      const isOwner = invoice?.creator?.includes(user?.result?._id || user?.result?.googleId || user?.result?.sub);
+                      if (hasBiz) {
+                        return (
+                          <div style={{marginBottom: '20px'}}>
+                            <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>From</Typography>
+                            {biz?.businessName && <Typography variant="subtitle2">{biz.businessName}</Typography>}
+                            {biz?.email && <Typography variant="body2">{biz.email}</Typography>}
+                            {biz?.phoneNumber && <Typography variant="body2">{biz.phoneNumber}</Typography>}
+                            {biz?.contactAddress && <Typography variant="body2" gutterBottom>{biz.contactAddress}</Typography>}
+                          </div>
+                        );
+                      }
+                      if (isOwner) {
+                        return (
+                          <div style={{marginBottom: '20px'}}>
+                            <Typography
+                              variant="body2"
+                              onClick={() => navigate('/settings')}
+                              sx={{ color: '#1976d2', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+                            >
+                              + Add business details in Settings
+                            </Typography>
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
+                    <div>
+                        <Typography variant="overline" style={{color: 'gray', paddingRight: '3px', display: 'block'}} gutterBottom>Bill to</Typography>
+                        <Typography variant="subtitle2" gutterBottom>{client?.name}</Typography>
                         <Typography variant="body2" >{client?.email}</Typography>
                         <Typography variant="body2" >{client?.phone}</Typography>
                         <Typography variant="body2">{client?.address}</Typography>
-                    </Container>
+                    </div>
                 </Grid>
 
-                <Grid item style={{marginRight: 20, textAlign: 'right'}}>
-                    <Typography variant="overline" style={{color: 'gray'}} gutterBottom>Status</Typography>
-                    <Typography variant="h6" gutterBottom style={{color: checkStatus()}}>{totalAmountReceived >= total ? 'Paid':status}</Typography>
-                    <Typography variant="overline" style={{color: 'gray'}} gutterBottom>Date</Typography>
+                <Grid item style={{textAlign: 'right'}}>
+                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Status</Typography>
+                    {(() => {
+                      const effectiveStatus = total > 0 && totalAmountReceived >= total ? 'Paid' : (status || 'Unpaid');
+                      const badgeStyle =
+                        effectiveStatus === 'Paid'
+                          ? { backgroundColor: '#e8f5e9', color: '#1b5e20' }
+                          : effectiveStatus === 'Partial'
+                          ? { backgroundColor: '#e3f2fd', color: '#1565c0' }
+                          : { backgroundColor: '#ffebee', color: '#c62828' };
+                      return (
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '4px 14px',
+                            borderRadius: '999px',
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            marginBottom: '8px',
+                            ...badgeStyle,
+                          }}
+                        >
+                          {effectiveStatus}
+                        </span>
+                      );
+                    })()}
+                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Date</Typography>
                     <Typography variant="body2" gutterBottom>{invoiceData?.createdAt ? format(new Date(invoiceData.createdAt), 'MMM do yyyy') : format(new Date(), 'MMM do yyyy')}</Typography>
-                    <Typography variant="overline" style={{color: 'gray'}} gutterBottom>Due Date</Typography>
+                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Due Date</Typography>
                     <Typography variant="body2" gutterBottom>{selectedDate? format(new Date(selectedDate), 'MMM do yyyy') : '27th Sep 2021'}</Typography>
-                    <Typography variant="overline" gutterBottom>Amount</Typography>
-                    <Typography variant="h6" gutterBottom>{currency} {toCommas(total)}</Typography>
+                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Amount</Typography>
+                    <Typography variant="h6" gutterBottom sx={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(total)}</Typography>
                 </Grid>
             </Grid>
         </Container>
@@ -245,25 +343,29 @@ if(!invoice) {
         <TableHead>
           <TableRow>
             <TableCell>Item</TableCell>
-            <TableCell >Qty</TableCell>
-            <TableCell>Price</TableCell>
-            <TableCell >Disc(%)</TableCell>
-            <TableCell >Amount</TableCell>
+            <TableCell align="right">Qty</TableCell>
+            <TableCell align="right">Price</TableCell>
+            <TableCell align="right">Disc(%)</TableCell>
+            <TableCell align="right">Amount</TableCell>
            
           </TableRow>
         </TableHead>
         <TableBody>
-          {invoiceData?.items?.map((itemField, index) => (
+          {invoiceData?.items?.map((itemField, index) => {
+            const qty = Number(itemField?.quantity || 0);
+            const price = Number(itemField?.unitPrice || 0);
+            const disc = Number(itemField?.discount || 0);
+            const lineAmount = qty * price - (qty * price * disc) / 100;
+            return (
             <TableRow key={index}>
-              <TableCell  scope="row" style={{width: '40%' }}> <InputBase style={{width: '100%'}} outline="none" sx={{ ml: 1, flex: 1 }} type="text" name="itemName" value={itemField.itemName} placeholder="Item name or description" readOnly /> </TableCell>
-              <TableCell align="right"> <InputBase sx={{ ml: 1, flex: 1 }} type="number" name="quantity" value={itemField?.quantity} placeholder="0" readOnly /> </TableCell>
-              <TableCell align="right"> <InputBase sx={{ ml: 1, flex: 1 }} type="number" name="unitPrice" value={itemField?.unitPrice} placeholder="0" readOnly /> </TableCell>
-              <TableCell align="right"> <InputBase sx={{ ml: 1, flex: 1 }} type="number" name="discount"  value={itemField?.discount} readOnly /> </TableCell>
-              <TableCell align="right"> <InputBase sx={{ ml: 1, flex: 1 }} type="number" name="amount"  value={(itemField?.quantity * itemField.unitPrice) - (itemField.quantity * itemField.unitPrice) * itemField.discount / 100} readOnly /> </TableCell>
-              
-              
+              <TableCell scope="row" style={{width: '40%' }}> <InputBase style={{width: '100%'}} outline="none" sx={{ ml: 1, flex: 1 }} type="text" name="itemName" value={itemField.itemName} placeholder="Item name or description" readOnly /> </TableCell>
+              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{qty}</TableCell>
+              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{toCommas(price)}</TableCell>
+              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{disc}</TableCell>
+              <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{toCommas(lineAmount)}</TableCell>
             </TableRow>
-          ))}
+            );
+          })}
         </TableBody>
       </Table>
     </TableContainer>
@@ -271,28 +373,31 @@ if(!invoice) {
                 </div>
             </div>
                 
-                <div className={styles.invoiceSummary}>
+                <div className={styles.invoiceSummary} style={{ position: 'relative' }}>
+                    {total > 0 && totalAmountReceived >= total && (
+                      <div className={styles.paidStamp}>PAID</div>
+                    )}
                     <div className={styles.summary}>Invoice Summary</div>
                     <div className={styles.summaryItem}>
                         <p>Subtotal:</p>
-                        <h4>{subTotal}</h4>
+                        <h4 style={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(subTotal)}</h4>
                     </div>
                     <div className={styles.summaryItem}>
                         <p>{`VAT(${rates}%):`}</p>
-                        <h4>{vat}</h4>
+                        <h4 style={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(vat)}</h4>
                     </div>
                     <div className={styles.summaryItem}>
                         <p>Total</p>
-                        <h4>{currency} {toCommas(total)}</h4>
+                        <h4 style={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(total)}</h4>
                     </div>
                     <div className={styles.summaryItem}>
                         <p>Paid</p>
-                        <h4>{currency} {toCommas(totalAmountReceived)}</h4>
+                        <h4 style={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(totalAmountReceived)}</h4>
                     </div>
 
-                    <div className={styles.summaryItem}>
-                        <p>Balance</p>
-                        <h4 style={{color: "black", fontSize: "18px", lineHeight: "8px"}}>{currency} {toCommas(total - totalAmountReceived)}</h4>
+                    <div className={styles.summaryItem} style={{ backgroundColor: '#f0f7ff', borderRadius: '6px' }}>
+                        <p style={{ fontWeight: 700, color: '#111827' }}>Balance</p>
+                        <h4 style={{color: '#111827', fontSize: '18px', fontWeight: 700, lineHeight: '8px', fontVariantNumeric: 'tabular-nums'}}>{currency} {toCommas(Math.max(0, total - totalAmountReceived))}</h4>
                     </div>
                     
                 </div>
@@ -302,7 +407,9 @@ if(!invoice) {
                     <p style={{fontSize: '14px'}}>{invoiceData.notes}</p>
                 </div>
 
-            {/* <button className={styles.submitButton} type="submit">Save and continue</button> */}
+                <div className={styles.docFooter}>
+                  Thank you for your business! This is a computer-generated document and requires no physical signature.
+                </div>
         </form>
     </div>
         </div>

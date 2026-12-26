@@ -1,3 +1,6 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
@@ -13,6 +16,10 @@ const HOST = process.env.SMTP_HOST;
 const PORT = process.env.SMTP_PORT;
 const USER = process.env.SMTP_USER;
 const PASS = process.env.SMTP_PASS;
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const logoPath = path.join(__dirname, '..', 'assets', 'logo.png');
 
 const sanitizeUser = (userDoc) => {
   const obj = userDoc.toObject ? userDoc.toObject() : { ...userDoc };
@@ -125,12 +132,18 @@ export const forgotPassword = async (req, res) => {
       from: 'FinDesk <hello@findesk.com>',
       subject: 'Password reset request',
       html: `
+        <div style="text-align: center; margin-bottom: 16px;">
+          ${fs.existsSync(logoPath) ? '<img src="cid:findesk-logo" alt="FinDesk" style="width: 60px;" />' : ''}
+        </div>
         <p>You requested for password reset from FinDesk application</p>
         <h5>Please click this <a href="${resetUrl}">link</a> to reset your password</h5>
         <p>Link not clickable?, copy and paste the following url in your address bar.</p>
         <p>${resetUrl}</p>
         <p>If this was a mistake, just ignore this email and nothing will happen.</p>
       `,
+      attachments: fs.existsSync(logoPath)
+        ? [{ filename: 'logo.png', path: logoPath, cid: 'findesk-logo' }]
+        : [],
     });
 
     return res.json({ message: 'check your email' });

@@ -145,7 +145,7 @@ const headerStyle = { borderBottom: 'none', textAlign: 'center'}
             ? rows?.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
             : rows
           ).map((row, index) => (
-            <TableRow key={row._id} styel={{cursor: 'pointer'}} >
+            <TableRow key={row._id} style={{ cursor: 'pointer' }} >
               <TableCell style={{...tableStyle, width: '10px'}}>{index + 1}</TableCell>
               <TableCell  style={tableStyle} scope="row" > <Button style={{textTransform: 'none'}}  > {row.name} </Button></TableCell>
               <TableCell style={tableStyle}>{row.email}</TableCell>

@@ -37,11 +37,16 @@ import API from '../../api/index'
 
 const Invoice = () => {
 
+    const defaultCurrency =
+      currencies.find((c) => c.value === 'INR')?.value ||
+      currencies.find((c) => c.value === 'USD')?.value ||
+      currencies[0].value;
+
     const location = useLocation()
     const [invoiceData, setInvoiceData] = useState(initialState)
     const [ rates, setRates] = useState(0)
     const [vat, setVat] = useState(0)
-    const [currency, setCurrency] = useState(currencies[0].value)
+    const [currency, setCurrency] = useState(defaultCurrency)
     const [subTotal, setSubTotal] = useState(0)
     const [total, setTotal] = useState(0)
     const today = new Date();
@@ -85,7 +90,7 @@ const Invoice = () => {
             setInvoiceData(initialState);
             setRates(0);
             setVat(0);
-            setCurrency(currencies[0].value);
+            setCurrency(defaultCurrency);
             setClient(null);
             setType('Invoice');
             setStatus('Unpaid');
@@ -227,7 +232,7 @@ const Invoice = () => {
             type: type, 
             status: status, 
             paymentRecords: [], 
-            creator: [user?.result?._id || user?.result?.googleId] }, 
+            creator: [user?.result?._id || user?.result?.sub || user?.result?.googleId] }, 
             navigate
             ))
         }
@@ -242,9 +247,11 @@ const Invoice = () => {
       };
 
 
-      if(!user) {
-        navigate('/login')
-      }
+      useEffect(() => {
+        if(!user) {
+          navigate('/login')
+        }
+      }, [user, navigate])
     
 
     return (
@@ -311,7 +318,7 @@ const Invoice = () => {
                                                 margin="normal" 
                                                 variant="outlined"
                                                 />}
-                                            value={clients?.name}
+                                            value={client}
                                             onChange={(event, value) => setClient(value)}
                                             
                                     />
@@ -388,11 +395,11 @@ const Invoice = () => {
             <div className={styles.summary}>Invoice Summary</div>
             <div className={styles.summaryItem}>
                 <p>Sub total:</p>
-                <h4>{subTotal}</h4>
+                <h4>{currency} {toCommas(subTotal)}</h4>
             </div>
             <div className={styles.summaryItem}>
                 <p>VAT(%):</p>
-                <h4>{vat}</h4>
+                <h4>{currency} {toCommas(vat)}</h4>
             </div>
             <div className={styles.summaryItem}>
                 <p>Total</p>
@@ -467,7 +474,7 @@ const Invoice = () => {
             <Grid container justifyContent="center">
             <Button
                 variant="contained"
-                style={{justifyContentContent: 'center'}}
+                style={{justifyContent: 'center'}}
                 type="submit"
                 color="primary"
                 size="large"

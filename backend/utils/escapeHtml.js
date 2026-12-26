@@ -8,13 +8,13 @@ export const escapeHtml = (value) => {
     .replace(/'/g, '&#39;');
 };
 
-export const sanitizeUrl = (url, fallback = '') => {
+export const sanitizeUrl = (url, fallback = '', allowDataUri = true) => {
   if (typeof url !== 'string') return fallback;
   const trimmed = url.trim();
   if (
     trimmed.startsWith('https://') ||
     trimmed.startsWith('http://') ||
-    trimmed.startsWith('data:image/')
+    (allowDataUri && trimmed.startsWith('data:image/'))
   ) {
     return trimmed;
   }

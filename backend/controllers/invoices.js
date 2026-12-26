@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import mongoose from 'mongoose';
 import InvoiceModel from '../models/InvoiceModel.js';
 import ProfileModel from '../models/ProfileModel.js';
+import { sendReminderForInvoice } from '../jobs/overdueReminders.js';
 
 const tokensMatch = (provided, expected) => {
   if (typeof provided !== 'string' || typeof expected !== 'string') return false;
@@ -155,5 +156,36 @@ export const deleteInvoice = async (req, res) => {
     return res.json({ message: 'Invoice deleted successfully' });
   } catch (error) {
     return res.status(500).json({ message: error.message });
+  }
+};
+
+export const sendInvoiceReminder = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(404).json({ message: 'No invoice with that id' });
+  }
+
+  try {
+    const invoice = await InvoiceModel.findById(id);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+    if (!invoice.creator?.includes(req.userId)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const result = await sendReminderForInvoice(invoice);
+    return res.status(200).json({
+      message: 'Payment reminder sent successfully',
+      lastReminderSent: result.lastReminderSent,
+      reminderCount: result.reminderCount,
+    });
+  } catch (error) {
+    const statusCode =
+      error.message === 'Invoice is already paid' || error.message === 'Client email is missing'
+        ? 400
+        : 500;
+    return res.status(statusCode).json({ message: error.message || 'Failed to send reminder' });
   }
 };

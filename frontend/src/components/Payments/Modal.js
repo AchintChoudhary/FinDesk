@@ -59,7 +59,7 @@ const Modal = ({ setOpen, open, invoice }) => {
   const [selectedDate, setSelectedDate] = React.useState(new Date());
   //Crate a state to handle the payment records
     const [paymentRecords, setPaymentRecords] = useState([])
-    const [method, setMethod] = useState({})
+    const [method, setMethod] = useState(null)
     const [totalAmountReceived, setTotalAmountReceived] = useState(0)
     const [updatedInvoice, setUpdatedInvoice] = useState({})
 
@@ -93,10 +93,10 @@ const Modal = ({ setOpen, open, invoice }) => {
     //Get the total amount paid
     useEffect(() => {
       let totalReceived = 0
-      for(var i = 0; i < invoice?.paymentRecords?.length; i++) {
-        totalReceived += Number(invoice?.paymentRecords[i]?.amountPaid)
-        setTotalAmountReceived(totalReceived)
-    }
+      for(var i = 0; i < (invoice?.paymentRecords?.length || 0); i++) {
+        totalReceived += Number(invoice?.paymentRecords[i]?.amountPaid || 0)
+      }
+      setTotalAmountReceived(totalReceived)
     }, [invoice, payment] )
 
 
@@ -127,6 +127,9 @@ const Modal = ({ setOpen, open, invoice }) => {
           .then(() => {
             handleClose()
             window.location.reload()
+          })
+          .catch(() => {
+            alert('Failed to record payment. Please try again.')
           })
           // clear()
     }

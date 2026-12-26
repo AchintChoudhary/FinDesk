@@ -56,6 +56,7 @@ export const updateInvoice =(id, invoice) => async (dispatch) => {
         
     } catch (error) {
         console.log(error)
+        throw error
     }
 }
 

@@ -31,7 +31,7 @@ const InvoiceType = ({ type, setType }) => {
   return (
     <div>
       <p style={{marginBottom: '-10px', paddingTop: '10px', color: 'gray'}}>Select type</p>
-      <Button style={{lineSpacing: 1, fontSize: 35, fontWeight: 700}} onClick={handleClickOpen}>{type? type : 'Invoice'}</Button>
+      <Button style={{fontSize: 35, fontWeight: 700}} onClick={handleClickOpen}>{type? type : 'Invoice'}</Button>
       <Dialog
         disableRestoreFocus
         disableEscapeKeyDown
@@ -45,7 +45,7 @@ const InvoiceType = ({ type, setType }) => {
         <DialogContent>
           <div style={{ display: 'flex', flexWrap: 'wrap' }}>
             <FormControl sx={{ m: 1, minWidth: 120 }}>
-              <InputLabel id="demo-dialog-select-label">Select Tpye</InputLabel>
+              <InputLabel id="demo-dialog-select-label">Select Type</InputLabel>
               <Select
                 labelId="demo-dialog-select-label"
                 id="demo-dialog-select"

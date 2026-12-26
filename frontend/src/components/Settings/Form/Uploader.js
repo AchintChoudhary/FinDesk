@@ -19,7 +19,9 @@ export default function Uploader({ form, setForm }) {
   const [progress, setProgress] = useState(0)
 
     useEffect(() => {
-        setForm({...form, logo: file})
+        if (file) {
+            setForm((prev) => ({...prev, logo: file}))
+        }
         // eslint-disable-next-line
     },[file])
 

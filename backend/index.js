@@ -1,4 +1,6 @@
 import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
@@ -17,8 +19,16 @@ import userRoutes from './routes/userRoutes.js';
 import profileRoutes from './routes/profile.js';
 import pdfTemplate from './documents/index.js';
 import emailTemplate from './documents/email.js';
+import { startOverdueReminderJob } from './jobs/overdueReminders.js';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const logoPath = path.join(__dirname, 'assets', 'logo.png');
+const logoDataUri = fs.existsSync(logoPath)
+  ? `data:image/png;base64,${fs.readFileSync(logoPath).toString('base64')}`
+  : '';
 
 const app = express();
 
@@ -90,7 +100,10 @@ const generatePdfBuffer = async (html) => {
 };
 
 const formatNumber = (val) =>
-  Number(val || 0).toLocaleString('en-US');
+  Number(val || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 
 const buildInvoicePayload = (invoice, company, link = '') => {
   const totalAmountReceived = (invoice.paymentRecords || []).reduce(
@@ -111,12 +124,17 @@ const buildInvoicePayload = (invoice, company, link = '') => {
     subTotal: formatNumber(invoice.subTotal),
     total: formatNumber(invoice.total),
     type: invoice.type || 'Invoice',
-    vat: invoice.vat || 0,
+    currency: invoice.currency || '',
+    vat: formatNumber(invoice.vat),
     items: invoice.items || [],
     status: invoice.status || 'Unpaid',
     totalAmountReceived: formatNumber(totalAmountReceived),
     balanceDue: formatNumber(balanceDue),
-    company: company || {},
+    balanceDueRaw: balanceDue,
+    company: {
+      ...(company?.toObject ? company.toObject() : company || {}),
+      logo: company?.logo || logoDataUri,
+    },
     link,
   };
 };
@@ -214,7 +232,8 @@ const PORT = process.env.PORT || 5000;
 
 mongoose
   .connect(DB_URL)
-  .then(() =>
-    app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port: ${PORT}`))
-  )
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port: ${PORT}`));
+    startOverdueReminderJob();
+  })
   .catch((error) => console.log(error.message));
