@@ -14,7 +14,7 @@ import { useDispatch } from 'react-redux'
 import { createClient } from '../../actions/clientActions'
 import { useLocation } from 'react-router-dom';
 
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../context/SnackbarContext'
 
 const DialogTitle = (props) => {
   const { children, onClose, ...other } = props;

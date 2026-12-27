@@ -9,7 +9,7 @@ import { signup, signin } from '../../actions/auth'
 import { Avatar, Button, Paper, Grid, Typography, Container } from '@mui/material'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import { createProfile } from '../../actions/profile'
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../context/SnackbarContext'
 import CircularProgress from '@mui/material/CircularProgress';
 
 const initialState ={ firstName: '', lastName: '', email: '', password: '', confirmPassword: '', profilePicture: '', bio: ''}

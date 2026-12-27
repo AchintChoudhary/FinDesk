@@ -1,7 +1,7 @@
 
 import React from 'react'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
-import SnackbarProvider from 'react-simple-snackbar'
+import SnackbarProvider from './context/SnackbarContext'
 import Home from './components/Home/Home';
 import Invoice from './components/Invoice/Invoice';
 import Invoices from './components/Invoices/Invoices';

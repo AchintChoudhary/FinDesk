@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 
 import { useDispatch, useSelector } from 'react-redux'
 import { createClient, updateClient } from '../../actions/clientActions'
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../context/SnackbarContext'
 
 const DialogTitle = (props) => {
   const { children, onClose, ...other } = props;

@@ -1,7 +1,7 @@
  /* eslint-disable */
 import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux'
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../../context/SnackbarContext'
 import { useDispatch } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import { Avatar, Button, Paper, Grid, Container } from '@mui/material';

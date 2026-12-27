@@ -26,7 +26,7 @@ import BorderColorIcon from '@mui/icons-material/BorderColor';
 import { deleteInvoice, getInvoicesByUser } from '../../actions/invoiceActions';
 import NoData from '../svgIcons/NoData';
 import Spinner from '../Spinner/Spinner'
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../context/SnackbarContext'
 
 function TablePaginationActions(props) {
 

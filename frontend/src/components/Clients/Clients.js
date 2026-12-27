@@ -23,7 +23,7 @@ import Container from '@mui/material/Container'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import BorderColorIcon from '@mui/icons-material/BorderColor';
 import { Button } from '@mui/material';
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../context/SnackbarContext'
 
 import { deleteClient } from '../../actions/clientActions';
 // import clients from '../../clients.json'

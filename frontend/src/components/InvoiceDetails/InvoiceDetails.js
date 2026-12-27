@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
-// import "../../../node_modules/react-progress-button/react-progress-button.css"
-import { useSnackbar } from 'react-simple-snackbar'
+import { useSnackbar } from '../../context/SnackbarContext'
 import { useLocation, useParams, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { initialState } from '../../initialState'
@@ -17,7 +16,7 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import InputBase from '@mui/material/InputBase';
-import { Container, Grid } from '@mui/material';
+import { Container, Grid, CircularProgress } from '@mui/material';
 import Divider from '@mui/material/Divider';
 import BorderColorIcon from '@mui/icons-material/BorderColor';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
@@ -25,7 +24,6 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import Spinner from '../Spinner/Spinner'
 
-import ProgressButton from 'react-progress-button'
 import { createPdf, sendPdfEmail, sendOverdueReminder } from '../../api/index';
 import { saveAs } from 'file-saver';
 import Modal from '../Payments/Modal'
@@ -109,7 +107,10 @@ const InvoiceDetails = () => {
     e.preventDefault()
     setSendStatus('loading')
     sendPdfEmail(invoice._id)
-      .then(() => setSendStatus('success'))
+      .then(() => {
+        setSendStatus('success')
+        openSnackbar("Invoice sent successfully")
+      })
       .catch((error) => {
         console.log(error)
         setSendStatus('error')
@@ -173,19 +174,27 @@ if(!invoice) {
         <div className={styles.PageLayout}>
            {invoice?.creator?.includes(user?.result?._id || user?.result?.sub || user?.result?.googleId) && (
             <div className={styles.buttons}>
-                  <ProgressButton 
-                    onClick={sendPdf} 
-                    state={sendStatus}
-                    onSuccess={()=> openSnackbar("Invoice sent successfully")}
-                  >
+                <button
+                  className={styles.btn}
+                  onClick={sendPdf}
+                  disabled={sendStatus === 'loading'}
+                >
+                  {sendStatus === 'loading' && (
+                    <CircularProgress size={18} sx={{ mr: 1 }} />
+                  )}
                   Send to Customer
-                  </ProgressButton>
-              
-                <ProgressButton 
-                  onClick={createAndDownloadPdf} 
-                  state={downloadStatus}>
+                </button>
+
+                <button
+                  className={styles.btn}
+                  onClick={createAndDownloadPdf}
+                  disabled={downloadStatus === 'loading'}
+                >
+                  {downloadStatus === 'loading' && (
+                    <CircularProgress size={18} sx={{ mr: 1 }} />
+                  )}
                   Download PDF
-                </ProgressButton>
+                </button>
 
                 <button 
                 className={styles.btn}  
