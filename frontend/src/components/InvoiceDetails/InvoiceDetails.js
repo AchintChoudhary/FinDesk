@@ -22,6 +22,8 @@ import BorderColorIcon from '@mui/icons-material/BorderColor';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import QRCode from 'qrcode';
 import Spinner from '../Spinner/Spinner'
 
 import { createPdf, sendPdfEmail, sendOverdueReminder } from '../../api/index';
@@ -121,6 +123,31 @@ const InvoiceDetails = () => {
 const iconSize = {height: '18px', width: '18px', marginRight: '10px', color: '#64748B'}
 const [open, setOpen ] = useState(false)
 const [reminderLoading, setReminderLoading] = useState(false)
+const [upiQrDataUrl, setUpiQrDataUrl] = useState('')
+
+const balanceDue = Math.max(0, Number(total || 0) - Number(totalAmountReceived || 0));
+const hasUpi = Boolean(company?.upiId && company.upiId.trim() && balanceDue > 0);
+const upiLink = hasUpi
+  ? `upi://pay?pa=${encodeURIComponent(company.upiId.trim())}&pn=${encodeURIComponent(company.businessName || company.name || 'FinDesk')}&am=${balanceDue.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Invoice ' + (invoiceData?.invoiceNumber || ''))}`
+  : '';
+
+useEffect(() => {
+  let active = true;
+  if (!upiLink) {
+    setUpiQrDataUrl('');
+    return undefined;
+  }
+  QRCode.toDataURL(upiLink, { width: 160, margin: 1 })
+    .then((url) => {
+      if (active) setUpiQrDataUrl(url);
+    })
+    .catch(() => {
+      if (active) setUpiQrDataUrl('');
+    });
+  return () => {
+    active = false;
+  };
+}, [upiLink]);
 
   const handleWhatsAppShare = () => {
     const shareUrl = `${import.meta.env.VITE_URL || window.location.origin}/invoice/${invoice._id}${invoice.shareToken ? `?token=${invoice.shareToken}` : ''}`;
@@ -411,9 +438,55 @@ if(!invoice) {
                     
                 </div>
 
-                <div className={styles.note}>
-                    <h4 style={{marginLeft: '-10px'}}>Note/Payment Info</h4>
-                    <p style={{fontSize: '14px'}}>{invoiceData.notes}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '24px', marginTop: '24px' }}>
+                  <div className={styles.note} style={{ flex: '1 1 280px', marginTop: 0 }}>
+                      <h4 style={{marginLeft: '-10px'}}>Note/Payment Info</h4>
+                      <p style={{fontSize: '14px'}}>{invoiceData.notes}</p>
+                  </div>
+
+                  {hasUpi && upiQrDataUrl && (
+                    <div
+                      style={{
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '10px',
+                        padding: '16px 20px',
+                        backgroundColor: '#F8FAFC',
+                        textAlign: 'center',
+                        minWidth: '220px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginBottom: '10px', color: '#0F172A', fontWeight: 700, fontSize: '14px' }}>
+                        <QrCode2Icon sx={{ fontSize: 18, color: '#2563EB' }} />
+                        <span>Scan to Pay via UPI</span>
+                      </div>
+                      <img
+                        src={upiQrDataUrl}
+                        alt="UPI QR Code"
+                        style={{ width: '140px', height: '140px', margin: '0 auto 10px', display: 'block', borderRadius: '6px', backgroundColor: '#FFFFFF', padding: '4px', border: '1px solid #E2E8F0' }}
+                      />
+                      <div style={{ fontSize: '12px', color: '#64748B', marginBottom: '4px', wordBreak: 'break-all' }}>
+                        {company.upiId}
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A', marginBottom: '12px', fontVariantNumeric: 'tabular-nums' }}>
+                        {currency || 'INR'} {toCommas(balanceDue)}
+                      </div>
+                      <a
+                        href={upiLink}
+                        style={{
+                          display: 'inline-block',
+                          backgroundColor: '#2563EB',
+                          color: '#FFFFFF',
+                          textDecoration: 'none',
+                          padding: '8px 16px',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        Pay via UPI App
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 <div className={styles.docFooter}>

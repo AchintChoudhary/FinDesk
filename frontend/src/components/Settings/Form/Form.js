@@ -23,7 +23,8 @@ const Settings = () => {
   businessName: '',
   contactAddress: '', 
   logo: '',
-  paymentDetails: ''
+  paymentDetails: '',
+  upiId: ''
 };
 
   const [form, setForm] = useState(initialState);
@@ -102,6 +103,7 @@ const Settings = () => {
             <Input name="businessName" label="Business Name" handleChange={handleChange} type="text" value={form?.businessName}/>
             <Input name="contactAddress" label="Contact Address" handleChange={handleChange} type="text" value={form?.contactAddress} />
             <Input name="paymentDetails" label="Payment Details/Notes" handleChange={handleChange} type="text" multiline rows="4" value={form?.paymentDetails} />
+            <Input name="upiId" label="UPI ID (e.g. name@okaxis)" handleChange={handleChange} type="text" value={form?.upiId || ''} required={false} />
           </Grid>
           <Button type="submit" fullWidth variant="contained" color="primary" sx={{ mt: 3, mb: 2 }}>
            Update Settings

@@ -21,6 +21,8 @@ export default function ({
   balanceDue,
   balanceDueRaw,
   company = {},
+  upiQrCode = '',
+  upiId = '',
 }) {
   const safeLogo = sanitizeUrl(company?.logo);
   const companyName = escapeHtml(company?.businessName || company?.name || '');
@@ -253,6 +255,46 @@ table.summary-table tr.balance-row td {
   white-space: pre-wrap;
   line-height: 1.5;
 }
+.footer-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid #e0e0e0;
+}
+.footer-notes {
+  flex: 1;
+}
+.upi-card {
+  width: 210px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+  background-color: #F8FAFC;
+}
+.upi-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #0F172A;
+  margin: 0 0 8px 0;
+}
+.upi-id {
+  font-size: 11px;
+  color: #475569;
+  margin: 6px 0 2px 0;
+  word-break: break-all;
+}
+.upi-amount {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
 .doc-footer {
   margin-top: 28px;
   padding-top: 12px;
@@ -377,7 +419,24 @@ table.summary-table tr.balance-row td {
   </div>
 
   ${
-    notes
+    upiQrCode && Number(balanceDueRaw) > 0
+      ? `<div class="footer-grid">
+          <div class="footer-notes">
+            ${
+              notes
+                ? `<p class="notes-title">Note / Payment Info</p>
+                   <p class="notes-body">${escapeHtml(notes)}</p>`
+                : ''
+            }
+          </div>
+          <div class="upi-card">
+            <p class="upi-title">Scan to Pay via UPI</p>
+            <img src="${upiQrCode}" style="width: 110px; height: 110px; display: block; margin: 0 auto;" alt="UPI QR Code" />
+            ${upiId ? `<p class="upi-id">${escapeHtml(upiId)}</p>` : ''}
+            <p class="upi-amount">Amount: ${escapeHtml(currency || 'INR')} ${escapeHtml(balanceDue)}</p>
+          </div>
+        </div>`
+      : notes
       ? `<div class="notes-section">
           <p class="notes-title">Note / Payment Info</p>
           <p class="notes-body">${escapeHtml(notes)}</p>

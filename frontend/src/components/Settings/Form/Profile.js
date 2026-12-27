@@ -7,6 +7,7 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
 import Avatar from '@mui/material/Avatar';
 
 export default function ProfileDetail({ profiles }) {
@@ -46,6 +47,13 @@ export default function ProfileDetail({ profiles }) {
             <AccountBalanceWalletRoundedIcon style={{marginRight: '20px', color: 'gray'}} />
             <ListItemText primary={profiles?.paymentDetails} secondary="" />
           </ListItem>
+
+          {profiles?.upiId && (
+            <ListItem >
+              <QrCode2Icon style={{marginRight: '20px', color: 'gray'}} />
+              <ListItemText primary={profiles.upiId} secondary="UPI ID" />
+            </ListItem>
+          )}
 
         </List>
     </>

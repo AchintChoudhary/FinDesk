@@ -8,6 +8,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import nodemailer from 'nodemailer';
 import puppeteer from 'puppeteer';
+import QRCode from 'qrcode';
 import { rateLimit } from 'express-rate-limit';
 
 import auth from './middleware/auth.js';
@@ -99,6 +100,11 @@ const generatePdfBuffer = async (html) => {
   }
 };
 
+const buildUpiLink = (upiId, payeeName, amount, invoiceNumber) => {
+  if (!upiId || !upiId.trim() || Number(amount) <= 0) return '';
+  return `upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(payeeName || 'FinDesk')}&am=${Number(amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Invoice ' + (invoiceNumber || ''))}`;
+};
+
 const formatNumber = (val) =>
   Number(val || 0).toLocaleString('en-US', {
     minimumFractionDigits: 0,
@@ -168,7 +174,22 @@ app.post('/send-pdf', auth, emailLimiter, async (req, res) => {
     const link = `${frontendUrl}/invoice/${invoice._id}?token=${invoice.shareToken}`;
     const payload = buildInvoicePayload(invoice, company, link);
 
-    const pdfBuffer = await generatePdfBuffer(pdfTemplate(payload));
+    let upiQrCode = '';
+    if (payload.balanceDueRaw > 0 && company?.upiId) {
+      const upiLink = buildUpiLink(
+        company.upiId,
+        company.businessName || company.name,
+        payload.balanceDueRaw,
+        invoice.invoiceNumber
+      );
+      if (upiLink) {
+        upiQrCode = await QRCode.toDataURL(upiLink, { width: 150, margin: 1 });
+      }
+    }
+
+    const pdfBuffer = await generatePdfBuffer(
+      pdfTemplate({ ...payload, upiQrCode, upiId: company?.upiId || '' })
+    );
 
     await transporter.sendMail({
       from: 'FinDesk <hello@findesk.com>',
@@ -210,7 +231,23 @@ app.post('/create-pdf', auth, async (req, res) => {
 
     const company = await ProfileModel.findOne({ userId: req.userId });
     const payload = buildInvoicePayload(invoice, company);
-    const pdfBuffer = await generatePdfBuffer(pdfTemplate(payload));
+
+    let upiQrCode = '';
+    if (payload.balanceDueRaw > 0 && company?.upiId) {
+      const upiLink = buildUpiLink(
+        company.upiId,
+        company.businessName || company.name,
+        payload.balanceDueRaw,
+        invoice.invoiceNumber
+      );
+      if (upiLink) {
+        upiQrCode = await QRCode.toDataURL(upiLink, { width: 150, margin: 1 });
+      }
+    }
+
+    const pdfBuffer = await generatePdfBuffer(
+      pdfTemplate({ ...payload, upiQrCode, upiId: company?.upiId || '' })
+    );
 
     res.set({
       'Content-Type': 'application/pdf',

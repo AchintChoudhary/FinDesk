@@ -39,6 +39,7 @@ export const createProfile = async (req, res) => {
     businessName,
     contactAddress,
     paymentDetails,
+    upiId,
     logo,
     website,
   } = req.body;
@@ -50,6 +51,7 @@ export const createProfile = async (req, res) => {
     businessName,
     contactAddress,
     paymentDetails,
+    upiId,
     logo,
     website,
     userId: [req.userId],

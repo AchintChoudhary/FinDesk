@@ -7,6 +7,7 @@ const profileSchema = mongoose.Schema({
     businessName: String,
     contactAddress: String,
     paymentDetails: String, 
+    upiId: String,
     logo: String,
     website: String,
     userId: [String],
