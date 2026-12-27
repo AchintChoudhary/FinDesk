@@ -152,11 +152,10 @@ const headerStyle = { borderBottom: 'none', textAlign: 'center'}
 
 
   function checkStatus(status) {
-    return status === "Partial" ? {border: 'solid 0px #1976d2', backgroundColor: '#baddff', padding: '8px 18px', borderRadius: '20px' }
-        : status === "Paid" ? {border: 'solid 0px green', backgroundColor: '#a5ffcd', padding: '8px 18px', borderRadius: '20px' }
-        : status === "Unpaid" ? {border: 'solid 0px red', backgroundColor: '#ffaa91', padding: '8px 18px', borderRadius: '20px' }
-        : "red";
-          
+    return status === "Partial" ? { border: 'none', backgroundColor: '#EFF6FF', color: '#1D4ED8', padding: '6px 16px', borderRadius: '999px', fontWeight: 600 }
+        : status === "Paid" ? { border: 'none', backgroundColor: '#ECFDF5', color: '#065F46', padding: '6px 16px', borderRadius: '999px', fontWeight: 600 }
+        : status === "Unpaid" ? { border: 'none', backgroundColor: '#FEF2F2', color: '#B91C1C', padding: '6px 16px', borderRadius: '999px', fontWeight: 600 }
+        : { border: 'none', backgroundColor: '#FEF2F2', color: '#B91C1C', padding: '6px 16px', borderRadius: '999px', fontWeight: 600 };
 }
 
   if(isLoading) {
@@ -176,7 +175,7 @@ const headerStyle = { borderBottom: 'none', textAlign: 'center'}
   return (
     <div>
     <Container sx={{ width: { xs: '100%', md: '85%' }, pt: '70px', pb: '50px', border: 'none' }} >
-        <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto' }}>
+        <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto', bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)' }}>
       <Table sx={{ minWidth: 500 }} aria-label="custom pagination table">
 
       <TableHead>

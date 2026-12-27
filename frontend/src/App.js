@@ -1,6 +1,7 @@
 
 import React from 'react'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
+import { ThemeProvider, createTheme } from '@mui/material/styles'
 import SnackbarProvider from './context/SnackbarContext'
 import Home from './components/Home/Home';
 import Invoice from './components/Invoice/Invoice';
@@ -16,11 +17,20 @@ import Settings from './components/Settings/Settings';
 import Forgot from './components/Password/Forgot'
 import Reset from './components/Password/Reset'
 
+const theme = createTheme({
+  palette: {
+    primary: { main: '#2563EB' },
+    secondary: { main: '#10B981' },
+    background: { default: '#F8FAFC' },
+  },
+});
+
 function App() {
 
   const user = JSON.parse(localStorage.getItem('profile'))
 
   return (
+    <ThemeProvider theme={theme}>
     <div>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <SnackbarProvider>
@@ -44,6 +54,7 @@ function App() {
         </SnackbarProvider>
       </BrowserRouter>
     </div>
+    </ThemeProvider>
   );
 }
 

@@ -76,7 +76,7 @@ const Settings = () => {
 
       {switchEdit === 0 && (
         <Container component="main" maxWidth="sm">
-        <Paper sx={{ mt: 0, display: 'flex', flexDirection: 'column', alignItems: 'left', p: 2, border: 'solid 1px #bcbcbc' }} elevation={0} >
+        <Paper sx={{ mt: 0, display: 'flex', flexDirection: 'column', alignItems: 'left', p: 2, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)' }} elevation={0} >
         <ProfileDetail  profiles={profiles} />
         <Button variant="outlined" style={{margin: '30px', padding: '15px 30px'}} onClick={() => setSwitchEdit(1)}>Edit Profile</Button>
        </Paper>
@@ -85,7 +85,7 @@ const Settings = () => {
 
     {switchEdit === 1 && (
       <Container component="main" maxWidth="sm">
-      <Paper sx={{ mt: 0, display: 'flex', flexDirection: 'column', alignItems: 'left', p: 2, border: 'solid 1px #bcbcbc' }} elevation={1} >
+      <Paper sx={{ mt: 0, display: 'flex', flexDirection: 'column', alignItems: 'left', p: 2, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)' }} elevation={0} >
       <div style={{display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center', 

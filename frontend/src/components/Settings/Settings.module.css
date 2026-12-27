@@ -1,5 +1,5 @@
 .pageContainer {
-  background-color: #EEEEEE;
+  background-color: #F8FAFC;
   padding-bottom: 96px;
   min-height: 70%;
   min-height: -webkit-calc(100% - 186px);
@@ -25,7 +25,7 @@
   margin-top: 20px;
   text-align: center;
   line-height: 20px;
-  color: gray;
+  color: #64748B;
 }
 
 .imgContainer {

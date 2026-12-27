@@ -33,7 +33,7 @@ const Forgot = () => {
   return (
     <div style={{paddingTop: '100px', paddingBottom: '100px'}}>
         <Container component="main" maxWidth="xs">
-            <Paper sx={{ mt: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', p: 4 }} variant="outlined">
+            <Paper sx={{ mt: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', p: 4, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)' }} elevation={0}>
               {step === 0 && (
                 <div>
                 <Typography variant="h6" gutter="5">Please enter your email address</Typography>

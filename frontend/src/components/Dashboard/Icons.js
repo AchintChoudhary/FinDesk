@@ -3,7 +3,7 @@ import React from 'react'
 export const Check =() => {
     return (
         <svg
-            style={{color: '#81B443'}}
+            style={{color: '#10B981'}}
             xmlns="http://www.w3.org/2000/svg"
             width="24"
             height="24"
@@ -48,7 +48,7 @@ export const Pie =() => {
 export const Bag =() => {
     return (
         <svg
-            style={{color: '#1976d2'}}
+            style={{color: '#2563EB'}}
             xmlns="http://www.w3.org/2000/svg"
             width="24"
             height="24"

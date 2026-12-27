@@ -125,7 +125,7 @@ const headerStyle = { borderBottom: 'none', textAlign: 'center'}
   return (
     <div className={styles.pageLayout}>
     <Container sx={{ width: { xs: '100%', md: '85%' } }}>
-        <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto' }}>
+        <TableContainer component={Paper} elevation={0} sx={{ overflowX: 'auto', bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)' }}>
       <Table sx={{ minWidth: 500 }} aria-label="custom pagination table">
 
       <TableHead>

@@ -25,8 +25,8 @@ const FabButton = () => {
         open={dialOpen}
         FabProps={{
           sx: {
-            bgcolor: '#1976d2',
-            '&:hover': { bgcolor: '#1565c0' },
+            bgcolor: '#2563EB',
+            '&:hover': { bgcolor: '#1D4ED8' },
           },
         }}
       >

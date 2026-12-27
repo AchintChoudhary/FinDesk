@@ -97,20 +97,22 @@
 
 .loginBtn {
   width: 100%;
-  border: 1px solid #0070f3;
-  padding: 15px 30px;
-  /* border-radius: 50px; */
-  background-color: white;
-  color: rgb(24, 24, 24);
+  border: none;
+  padding: 14px 30px;
+  border-radius: 6px;
+  background-color: #2563EB;
+  color: #FFFFFF;
   cursor: pointer;
   font-size: 15px;
+  font-weight: 600;
   outline: none;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background-color 0.2s ease;
 }
 
 .loginBtn:hover {
-  background-color: #0070f3;
-  color: white;
+  background-color: #1D4ED8;
+  color: #FFFFFF;
 }
 
 

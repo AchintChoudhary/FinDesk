@@ -92,7 +92,7 @@ const Dashboard = () => {
     
             <section className={styles.stat}>
             <ul className={styles.autoGrid}>
-                        <li className={styles.listItem} style={{backgroundColor: '#1976d2', color: 'white'}}>
+                        <li className={styles.listItem} style={{backgroundColor: '#2563EB', color: 'white'}}>
                             <div>
                                 <p>{toCommas(totalPaid)}</p>
                                 <h2 style={{color: 'white'}}>Payment Received</h2>
@@ -133,7 +133,7 @@ const Dashboard = () => {
                         </li>
 
 
-                        <li className={styles.listItem} style={{backgroundColor: '#206841', color: 'white'}}>
+                        <li className={styles.listItem} style={{backgroundColor: '#10B981', color: 'white'}}>
                             <div>
                                 <p>{paid.length}</p>
                                 <h2 style={{color: 'white'}}>Paid Invoices</h2>
@@ -207,7 +207,7 @@ const Dashboard = () => {
                                 <td><button>{record?.paidBy?.charAt(0)}</button></td>
                                 <td>{record.paidBy}</td>
                                 <td>{format(new Date(record.datePaid), 'MMMM do yyyy')}</td>
-                                <td><h3 style={{color: '#00A86B', fontSize: '14px'}} >{toCommas(record.amountPaid)}</h3></td>
+                                <td><h3 style={{color: '#10B981', fontSize: '14px'}} >{toCommas(record.amountPaid)}</h3></td>
                                 <td>{record.paymentMethod}</td>
                                 <td>{record.note}</td>
                             </tr>

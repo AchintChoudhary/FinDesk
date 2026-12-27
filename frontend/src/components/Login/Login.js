@@ -79,8 +79,8 @@ const Login = () => {
 
     return (
         <Container component="main" maxWidth="xs">
-      <Paper sx={{ mt: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', p: 0 }} elevation={2}>
-        <Avatar sx={{ m: 1, backgroundColor: '#1976d2' }}>
+      <Paper sx={{ mt: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', p: 2, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)' }} elevation={0}>
+        <Avatar sx={{ m: 1, backgroundColor: '#2563EB' }}>
           <LockOutlinedIcon />
         </Avatar>
         <Typography component="h1" variant="h5">{ isSignup ? 'Sign up' : 'Sign in' }</Typography>

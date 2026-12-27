@@ -118,7 +118,7 @@ const InvoiceDetails = () => {
   }
 
 
-const iconSize = {height: '18px', width: '18px', marginRight: '10px', color: 'gray'}
+const iconSize = {height: '18px', width: '18px', marginRight: '10px', color: '#64748B'}
 const [open, setOpen ] = useState(false)
 const [reminderLoading, setReminderLoading] = useState(false)
 
@@ -155,11 +155,11 @@ const [reminderLoading, setReminderLoading] = useState(false)
 
 
   function checkStatus() {
-    return totalAmountReceived >= total ? "green"
-         : status === "Partial" ? "#1976d2"
-         : status === "Paid" ? "green"
-         : status === "Unpaid" ? "red"
-         : "red";
+    return totalAmountReceived >= total ? "#10B981"
+         : status === "Partial" ? "#2563EB"
+         : status === "Paid" ? "#10B981"
+         : status === "Unpaid" ? "#B91C1C"
+         : "#B91C1C";
 }
 
 
@@ -175,12 +175,12 @@ if(!invoice) {
            {invoice?.creator?.includes(user?.result?._id || user?.result?.sub || user?.result?.googleId) && (
             <div className={styles.buttons}>
                 <button
-                  className={styles.btn}
+                  className={styles.btnPrimary}
                   onClick={sendPdf}
                   disabled={sendStatus === 'loading'}
                 >
                   {sendStatus === 'loading' && (
-                    <CircularProgress size={18} sx={{ mr: 1 }} />
+                    <CircularProgress size={18} sx={{ mr: 1, color: '#FFFFFF' }} />
                   )}
                   Send to Customer
                 </button>
@@ -259,9 +259,9 @@ if(!invoice) {
               )}
             </Grid>
                 <Grid item style={{textAlign: 'right', position: 'relative'}}>
-                    <Typography style={{fontSize: 45, fontWeight: 700, color: 'gray'}} >{Number(total - totalAmountReceived) <= 0 ? 'Receipt' : type}</Typography>
-                    <Typography variant="overline" style={{color: 'gray'}} >No: </Typography>
-                    <Typography variant="body2">{invoiceData?.invoiceNumber}</Typography>
+                    <Typography style={{fontSize: 45, fontWeight: 700, color: '#64748B'}} >{Number(total - totalAmountReceived) <= 0 ? 'Receipt' : type}</Typography>
+                    <Typography variant="overline" style={{color: '#64748B'}} >No: </Typography>
+                    <Typography variant="body2" style={{color: '#0F172A'}}>{invoiceData?.invoiceNumber}</Typography>
                 </Grid>
             </Grid >
         </Container>
@@ -276,7 +276,7 @@ if(!invoice) {
                       if (hasBiz) {
                         return (
                           <div style={{marginBottom: '20px'}}>
-                            <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>From</Typography>
+                            <Typography variant="overline" style={{color: '#64748B', display: 'block'}} gutterBottom>From</Typography>
                             {biz?.businessName && <Typography variant="subtitle2">{biz.businessName}</Typography>}
                             {biz?.email && <Typography variant="body2">{biz.email}</Typography>}
                             {biz?.phoneNumber && <Typography variant="body2">{biz.phoneNumber}</Typography>}
@@ -290,7 +290,7 @@ if(!invoice) {
                             <Typography
                               variant="body2"
                               onClick={() => navigate('/settings')}
-                              sx={{ color: '#1976d2', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
+                              sx={{ color: '#2563EB', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
                             >
                               + Add business details in Settings
                             </Typography>
@@ -300,24 +300,24 @@ if(!invoice) {
                       return null;
                     })()}
                     <div>
-                        <Typography variant="overline" style={{color: 'gray', paddingRight: '3px', display: 'block'}} gutterBottom>Bill to</Typography>
-                        <Typography variant="subtitle2" gutterBottom>{client?.name}</Typography>
-                        <Typography variant="body2" >{client?.email}</Typography>
-                        <Typography variant="body2" >{client?.phone}</Typography>
-                        <Typography variant="body2">{client?.address}</Typography>
+                        <Typography variant="overline" style={{color: '#64748B', paddingRight: '3px', display: 'block'}} gutterBottom>Bill to</Typography>
+                        <Typography variant="subtitle2" style={{color: '#0F172A'}} gutterBottom>{client?.name}</Typography>
+                        <Typography variant="body2" style={{color: '#0F172A'}}>{client?.email}</Typography>
+                        <Typography variant="body2" style={{color: '#0F172A'}}>{client?.phone}</Typography>
+                        <Typography variant="body2" style={{color: '#0F172A'}}>{client?.address}</Typography>
                     </div>
                 </Grid>
 
                 <Grid item style={{textAlign: 'right'}}>
-                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Status</Typography>
+                    <Typography variant="overline" style={{color: '#64748B', display: 'block'}} gutterBottom>Status</Typography>
                     {(() => {
                       const effectiveStatus = total > 0 && totalAmountReceived >= total ? 'Paid' : (status || 'Unpaid');
                       const badgeStyle =
                         effectiveStatus === 'Paid'
-                          ? { backgroundColor: '#e8f5e9', color: '#1b5e20' }
+                          ? { backgroundColor: '#ECFDF5', color: '#065F46' }
                           : effectiveStatus === 'Partial'
-                          ? { backgroundColor: '#e3f2fd', color: '#1565c0' }
-                          : { backgroundColor: '#ffebee', color: '#c62828' };
+                          ? { backgroundColor: '#EFF6FF', color: '#1D4ED8' }
+                          : { backgroundColor: '#FEF2F2', color: '#B91C1C' };
                       return (
                         <span
                           style={{
@@ -334,12 +334,12 @@ if(!invoice) {
                         </span>
                       );
                     })()}
-                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Date</Typography>
-                    <Typography variant="body2" gutterBottom>{invoiceData?.createdAt ? format(new Date(invoiceData.createdAt), 'MMM do yyyy') : format(new Date(), 'MMM do yyyy')}</Typography>
-                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Due Date</Typography>
-                    <Typography variant="body2" gutterBottom>{selectedDate? format(new Date(selectedDate), 'MMM do yyyy') : '27th Sep 2021'}</Typography>
-                    <Typography variant="overline" style={{color: 'gray', display: 'block'}} gutterBottom>Amount</Typography>
-                    <Typography variant="h6" gutterBottom sx={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(total)}</Typography>
+                    <Typography variant="overline" style={{color: '#64748B', display: 'block'}} gutterBottom>Date</Typography>
+                    <Typography variant="body2" style={{color: '#0F172A'}} gutterBottom>{invoiceData?.createdAt ? format(new Date(invoiceData.createdAt), 'MMM do yyyy') : format(new Date(), 'MMM do yyyy')}</Typography>
+                    <Typography variant="overline" style={{color: '#64748B', display: 'block'}} gutterBottom>Due Date</Typography>
+                    <Typography variant="body2" style={{color: '#0F172A'}} gutterBottom>{selectedDate? format(new Date(selectedDate), 'MMM do yyyy') : '27th Sep 2021'}</Typography>
+                    <Typography variant="overline" style={{color: '#64748B', display: 'block'}} gutterBottom>Amount</Typography>
+                    <Typography variant="h6" gutterBottom sx={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(total)}</Typography>
                 </Grid>
             </Grid>
         </Container>
@@ -404,9 +404,9 @@ if(!invoice) {
                         <h4 style={{ fontVariantNumeric: 'tabular-nums' }}>{currency} {toCommas(totalAmountReceived)}</h4>
                     </div>
 
-                    <div className={styles.summaryItem} style={{ backgroundColor: '#f0f7ff', borderRadius: '6px' }}>
-                        <p style={{ fontWeight: 700, color: '#111827' }}>Balance</p>
-                        <h4 style={{color: '#111827', fontSize: '18px', fontWeight: 700, lineHeight: '8px', fontVariantNumeric: 'tabular-nums'}}>{currency} {toCommas(Math.max(0, total - totalAmountReceived))}</h4>
+                    <div className={styles.summaryItem} style={{ backgroundColor: '#EFF6FF', borderRadius: '6px' }}>
+                        <p style={{ fontWeight: 700, color: '#0F172A' }}>Balance</p>
+                        <h4 style={{color: '#0F172A', fontSize: '18px', fontWeight: 700, lineHeight: '8px', fontVariantNumeric: 'tabular-nums'}}>{currency} {toCommas(Math.max(0, total - totalAmountReceived))}</h4>
                     </div>
                     
                 </div>

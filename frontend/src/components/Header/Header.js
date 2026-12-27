@@ -100,7 +100,7 @@ const Header = () => {
           aria-haspopup="true"
           onClick={handleToggle}
         >
-          <Avatar style={{backgroundColor: '#1976D2'}}>{user?.result?.name?.charAt(0)}</Avatar>
+          <Avatar style={{backgroundColor: '#2563EB'}}>{user?.result?.name?.charAt(0)}</Avatar>
         </Button>
         <Popper open={open} anchorEl={anchorRef.current} role={undefined} transition disablePortal>
           {({ TransitionProps, placement }) => (

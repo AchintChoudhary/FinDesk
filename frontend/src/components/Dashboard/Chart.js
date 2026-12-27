@@ -23,14 +23,14 @@ function Chart({ paymentHistory = [] }) {
     .filter(Boolean);
 
   return (
-    <div className="w-[94%] md:w-[90%] mx-auto my-3 bg-white p-4 rounded">
+    <div className="w-[94%] md:w-[90%] mx-auto my-3 bg-white p-4 rounded-lg border border-[#E2E8F0] shadow-sm">
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="date" />
-          <YAxis />
+          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+          <XAxis dataKey="date" stroke="#64748B" tick={{ fill: '#64748B', fontSize: 12 }} />
+          <YAxis stroke="#64748B" tick={{ fill: '#64748B', fontSize: 12 }} />
           <Tooltip />
-          <Bar dataKey="amount" name="Payment Received" fill="#1976d2" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="amount" name="Payment Received" fill="#2563EB" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

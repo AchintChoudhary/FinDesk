@@ -7,7 +7,8 @@
 }
 
 body {
-  background-color: #EEEEEE;
+  background-color: #F8FAFC;
+  color: #0F172A;
   overflow-x: hidden;
 }
 
@@ -41,7 +42,7 @@ body {
 }
 .pb-container .pb-button {
   background: transparent;
-  border: 1px solid #1976d2;
+  border: 1px solid #2563EB;
   border-radius: 27px;
   color: currentColor;
   cursor: pointer;
@@ -167,10 +168,10 @@ p {
 :root {
   font-size: 16px;
   font-family: 'Roboto';
-  --text-primary: #b6b6b6;
-  --text-secondary: #ececec;
-  --bg-primary: #23232e;
-  --bg-secondary: #141418;
+  --text-primary: #94A3B8;
+  --text-secondary: #FFFFFF;
+  --bg-primary: #0F172A;
+  --bg-secondary: #1E293B;
   --transition-speed: 600ms;
 }
 
@@ -232,12 +233,11 @@ main {
   height: 3.8rem;
   color: var(--text-primary);
   text-decoration: none;
-  filter: grayscale(100%) opacity(0.7);
   transition: var(--transition-speed);
 }
 
-.nav-link:hover {
-  filter: grayscale(0%) opacity(1);
+.nav-link:hover,
+.nav-link.active {
   background: var(--bg-secondary);
   color: var(--text-secondary);
 }
@@ -355,10 +355,10 @@ main {
 }
 
 .dark {
-  --text-primary: #b6b6b6;
-  --text-secondary: #ececec;
-  --bg-primary: #23232e;
-  --bg-secondary: #141418;
+  --text-primary: #94A3B8;
+  --text-secondary: #FFFFFF;
+  --bg-primary: #0F172A;
+  --bg-secondary: #1E293B;
 }
 
 .light {
@@ -404,7 +404,8 @@ main {
 .tabs {
   border-radius: 8px;
   overflow: hidden;
-  /* box-shadow: 0 4px 4px -2px rgba(0, 0, 0, 0.5); */
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
   width: 63%;
   margin: 10px auto;
 }
@@ -418,33 +419,36 @@ main {
 
 .tab {
   width: 100%;
-  color: white;
+  color: #0F172A;
   overflow: hidden;
 }
 .tab-label {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   padding: 1em;
-  background: #40404d;
-  font-weight: bold;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-weight: 600;
   cursor: pointer;
   /* Icon */
 }
 .tab-label:hover {
-  background: #3d3d47;
+  background: #F8FAFC;
 }
 .tab-label::after {
   content: "\276F";
   width: 1em;
   height: 1em;
   text-align: center;
+  color: #64748B;
   transition: all .35s;
 }
 .tab-content {
   max-height: 0;
   padding: 0 1em;
-  color: #2c3e50;
-  background: white;
+  color: #0F172A;
+  background: #FFFFFF;
   transition: all .35s;
 }
 .tab-close {
@@ -452,15 +456,17 @@ main {
   justify-content: flex-end;
   padding: 1em;
   font-size: 0.75em;
-  background: #2c3e50;
+  background: #0F172A;
+  color: #FFFFFF;
   cursor: pointer;
 }
 .tab-close:hover {
-  background: #1a252f;
+  background: #1E293B;
 }
 
 input:checked + .tab-label {
-  background: #1a252f;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
 }
 input:checked + .tab-label::after {
   -webkit-transform: rotate(90deg);

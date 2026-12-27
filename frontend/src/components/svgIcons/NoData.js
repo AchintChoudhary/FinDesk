@@ -20,11 +20,11 @@ function NoData() {
         transform="translate(-276.182 -133.913)"
       ></path>
       <path
-        fill="#1976d2"
+        fill="#2563EB"
         d="M398.863 261.734a9.016 9.016 0 01-8.612-6.367l-12.88-42.072a8.999 8.999 0 015.971-11.24l175.94-53.864a9.009 9.009 0 0111.24 5.971l12.88 42.072a9.01 9.01 0 01-5.97 11.241l-175.94 53.864a8.976 8.976 0 01-2.63.395z"
         transform="translate(-276.182 -133.913)"
       ></path>
-      <circle cx="190.154" cy="24.955" r="20" fill="#1976d2"></circle>
+      <circle cx="190.154" cy="24.955" r="20" fill="#2563EB"></circle>
       <circle cx="190.154" cy="24.955" r="12.665" fill="#fff"></circle>
       <path
         fill="#e6e6e6"
@@ -37,11 +37,11 @@ function NoData() {
         transform="translate(-276.182 -133.913)"
       ></path>
       <path
-        fill="#1976d2"
+        fill="#2563EB"
         d="M801.818 318.087h-184a9.01 9.01 0 01-9-9v-44a9.01 9.01 0 019-9h184a9.01 9.01 0 019 9v44a9.01 9.01 0 01-9 9z"
         transform="translate(-276.182 -133.913)"
       ></path>
-      <circle cx="433.636" cy="105.174" r="20" fill="#1976d2"></circle>
+      <circle cx="433.636" cy="105.174" r="20" fill="#2563EB"></circle>
       <circle cx="433.636" cy="105.174" r="12.182" fill="#fff"></circle>
     </svg>
   );

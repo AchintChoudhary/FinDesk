@@ -19,7 +19,7 @@ import { updateInvoice } from '../../actions/invoiceActions';
 const DialogTitle = (props) => {
   const { children, onClose, ...other } = props;
   return (
-    <MuiDialogTitle sx={{ m: 0, p: 2, backgroundColor: '#1976D2', color: 'white' }} {...other}>
+    <MuiDialogTitle sx={{ m: 0, p: 2, backgroundColor: '#2563EB', color: 'white' }} {...other}>
       <Typography variant="h6" component="div">{children}</Typography>
       {onClose ? (
         <IconButton
