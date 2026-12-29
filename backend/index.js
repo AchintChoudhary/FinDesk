@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -5,9 +6,6 @@ import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-import nodemailer from 'nodemailer';
-import puppeteer from 'puppeteer';
 import QRCode from 'qrcode';
 import { rateLimit } from 'express-rate-limit';
 
@@ -18,11 +16,10 @@ import invoiceRoutes from './routes/invoices.js';
 import clientRoutes from './routes/clients.js';
 import userRoutes from './routes/userRoutes.js';
 import profileRoutes from './routes/profile.js';
-import pdfTemplate from './documents/index.js';
 import emailTemplate from './documents/email.js';
-import { startOverdueReminderJob } from './jobs/overdueReminders.js';
-
-dotenv.config();
+import sendEmail from './utils/sendEmail.js';
+import generateInvoicePdf from './utils/generatePdf.js';
+import { runOverdueReminders, startOverdueReminderJob } from './jobs/overdueReminders.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,6 +29,7 @@ const logoDataUri = fs.existsSync(logoPath)
   : '';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(express.json({ limit: '30mb', extended: true }));
 app.use(express.urlencoded({ limit: '30mb', extended: true }));
@@ -54,15 +52,6 @@ app.use('/clients', clientRoutes);
 app.use('/users', userRoutes);
 app.use('/profiles', profileRoutes);
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT) || 587,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
-
 const emailLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
@@ -70,35 +59,6 @@ const emailLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many email requests, please try again later.' },
 });
-
-const findBrowserExecutable = () => {
-  if (process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
-    return process.env.PUPPETEER_EXECUTABLE_PATH;
-  }
-  const candidates = [
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  ];
-  return candidates.find((p) => fs.existsSync(p));
-};
-
-const generatePdfBuffer = async (html) => {
-  const executablePath = findBrowserExecutable();
-  const browser = await puppeteer.launch({
-    headless: true,
-    ...(executablePath ? { executablePath } : {}),
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-  });
-  try {
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    return await page.pdf({ format: 'A4', printBackground: true });
-  } finally {
-    await browser.close();
-  }
-};
 
 const buildUpiLink = (upiId, payeeName, amount, invoiceNumber) => {
   if (!upiId || !upiId.trim() || Number(amount) <= 0) return '';
@@ -187,23 +147,19 @@ app.post('/send-pdf', auth, emailLimiter, async (req, res) => {
       }
     }
 
-    const pdfBuffer = await generatePdfBuffer(
-      pdfTemplate({ ...payload, upiQrCode, upiId: company?.upiId || '' })
-    );
+    const pdfBuffer = await generateInvoicePdf({
+      ...payload,
+      upiQrCode,
+      upiId: company?.upiId || '',
+    });
 
-    await transporter.sendMail({
-      from: 'FinDesk <hello@findesk.com>',
-      to: invoice.client.email,
-      replyTo: company?.email || undefined,
+    await sendEmail({
+      toEmail: invoice.client.email,
+      toName: invoice.client?.name || invoice.client.email,
       subject: `Invoice from ${company?.businessName || company?.name || 'FinDesk'}`,
-      text: `Invoice from ${company?.businessName || company?.name || 'FinDesk'}`,
-      html: emailTemplate(payload),
-      attachments: [
-        {
-          filename: 'invoice.pdf',
-          content: pdfBuffer,
-        },
-      ],
+      htmlContent: emailTemplate(payload),
+      pdfBuffer,
+      filename: 'invoice.pdf',
     });
 
     return res.sendStatus(200);
@@ -245,9 +201,11 @@ app.post('/create-pdf', auth, async (req, res) => {
       }
     }
 
-    const pdfBuffer = await generatePdfBuffer(
-      pdfTemplate({ ...payload, upiQrCode, upiId: company?.upiId || '' })
-    );
+    const pdfBuffer = await generateInvoicePdf({
+      ...payload,
+      upiQrCode,
+      upiId: company?.upiId || '',
+    });
 
     res.set({
       'Content-Type': 'application/pdf',
@@ -260,15 +218,24 @@ app.post('/create-pdf', auth, async (req, res) => {
   }
 });
 
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'Service is healthy',
-    data: {
-      status: 'ok',
-      environment: process.env.NODE_ENV || 'development',
-      timestamp: new Date().toISOString(),
-    },
+// SECURED EXTERNAL CRON ENDPOINT (e.g. cron-job.org daily 09:00 IST)
+app.post('/api/cron/overdue-reminders', (req, res) => {
+  const expectedSecret = process.env.CRON_SECRET;
+  const providedSecret = req.headers['x-cron-secret'];
+
+  if (
+    !expectedSecret ||
+    typeof providedSecret !== 'string' ||
+    providedSecret.length !== expectedSecret.length ||
+    !crypto.timingSafeEqual(Buffer.from(providedSecret), Buffer.from(expectedSecret))
+  ) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+
+  res.status(202).json({ status: 'started' });
+
+  runOverdueReminders().catch((err) => {
+    console.error('Cron overdue-reminders error:', err.message);
   });
 });
 
@@ -283,6 +250,8 @@ mongoose
   .connect(DB_URL)
   .then(() => {
     app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port: ${PORT}`));
-    startOverdueReminderJob();
+    if (process.env.ENABLE_IN_PROCESS_CRON === 'true') {
+      startOverdueReminderJob();
+    }
   })
   .catch((error) => console.log(error.message));

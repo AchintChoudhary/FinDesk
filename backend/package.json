@@ -18,9 +18,8 @@
     "moment": "^2.31.0",
     "mongoose": "^9.13.6",
     "node-cron": "^4.6.2",
-    "nodemailer": "^11.3.0",
     "nodemon": "^3.1.14",
-    "puppeteer": "^26.3.0",
+    "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4"
   }
 }

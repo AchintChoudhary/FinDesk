@@ -108,7 +108,7 @@ export const updateProfile = async (req, res) => {
     const updatedProfile = await ProfileModel.findByIdAndUpdate(
       _id,
       { ...profile, _id },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     return res.json(updatedProfile);

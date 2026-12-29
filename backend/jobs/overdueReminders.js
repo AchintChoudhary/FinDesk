@@ -1,19 +1,9 @@
 import crypto from 'crypto';
 import cron from 'node-cron';
-import nodemailer from 'nodemailer';
 import InvoiceModel from '../models/InvoiceModel.js';
 import ProfileModel from '../models/ProfileModel.js';
 import reminderEmail from '../documents/reminderEmail.js';
-
-const getTransporter = () =>
-  nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-  });
+import sendEmail from '../utils/sendEmail.js';
 
 export const sendReminderForInvoice = async (invoice) => {
   const totalAmountReceived = (invoice.paymentRecords || []).reduce(
@@ -56,14 +46,11 @@ export const sendReminderForInvoice = async (invoice) => {
     daysOverdue,
   });
 
-  const transporter = getTransporter();
-  await transporter.sendMail({
-    from: 'FinDesk <hello@findesk.com>',
-    to: invoice.client.email,
-    replyTo: company?.email || undefined,
+  await sendEmail({
+    toEmail: invoice.client.email,
+    toName: invoice.client?.name || invoice.client.email,
     subject: `Payment Reminder: Invoice #${invoice.invoiceNumber} from ${companyName}`,
-    text: `Reminder: Invoice #${invoice.invoiceNumber} from ${companyName} has a balance due of ${formattedBalance}. View invoice: ${link}`,
-    html,
+    htmlContent: html,
   });
 
   invoice.lastReminderSent = new Date();
@@ -76,31 +63,35 @@ export const sendReminderForInvoice = async (invoice) => {
   };
 };
 
+export const runOverdueReminders = async () => {
+  const threeDaysAgo = new Date(Date.now() - 72 * 60 * 60 * 1000);
+  const overdueInvoices = await InvoiceModel.find({
+    status: { $ne: 'Paid' },
+    autoReminders: { $ne: false },
+    dueDate: { $lt: new Date() },
+    'client.email': { $exists: true, $ne: '' },
+    $or: [
+      { lastReminderSent: { $exists: false } },
+      { lastReminderSent: null },
+      { lastReminderSent: { $lt: threeDaysAgo } },
+    ],
+  });
+
+  for (const invoice of overdueInvoices) {
+    try {
+      await sendReminderForInvoice(invoice);
+    } catch (err) {
+      console.error(`Failed to send reminder for invoice ${invoice._id}:`, err.message);
+    }
+  }
+};
+
 export const startOverdueReminderJob = () => {
   cron.schedule(
     '0 9 * * *',
     async () => {
-      const threeDaysAgo = new Date(Date.now() - 72 * 60 * 60 * 1000);
       try {
-        const overdueInvoices = await InvoiceModel.find({
-          status: { $ne: 'Paid' },
-          autoReminders: { $ne: false },
-          dueDate: { $lt: new Date() },
-          'client.email': { $exists: true, $ne: '' },
-          $or: [
-            { lastReminderSent: { $exists: false } },
-            { lastReminderSent: null },
-            { lastReminderSent: { $lt: threeDaysAgo } },
-          ],
-        });
-
-        for (const invoice of overdueInvoices) {
-          try {
-            await sendReminderForInvoice(invoice);
-          } catch (err) {
-            console.error(`Failed to send reminder for invoice ${invoice._id}:`, err.message);
-          }
-        }
+        await runOverdueReminders();
       } catch (err) {
         console.error('Overdue reminder job error:', err.message);
       }

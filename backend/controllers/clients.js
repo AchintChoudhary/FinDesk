@@ -85,7 +85,7 @@ export const updateClient = async (req, res) => {
     const updatedClient = await ClientModel.findByIdAndUpdate(
       _id,
       { name, email, phone, address, _id },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     return res.json(updatedClient);

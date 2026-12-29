@@ -1,25 +1,12 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
-import fs from 'fs';
 import jwt from 'jsonwebtoken';
-import nodemailer from 'nodemailer';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import dotenv from 'dotenv';
 
 import User from '../models/userModel.js';
 import ProfileModel from '../models/ProfileModel.js';
+import sendEmail from '../utils/sendEmail.js';
 
-dotenv.config();
 const SECRET = process.env.SECRET;
-const HOST = process.env.SMTP_HOST;
-const PORT = process.env.SMTP_PORT;
-const USER = process.env.SMTP_USER;
-const PASS = process.env.SMTP_PASS;
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const logoPath = path.join(__dirname, '..', 'assets', 'logo.png');
 
 const sanitizeUser = (userDoc) => {
   const obj = userDoc.toObject ? userDoc.toObject() : { ...userDoc };
@@ -120,30 +107,18 @@ export const forgotPassword = async (req, res) => {
     user.expireToken = Date.now() + 3600000;
     await user.save();
 
-    const transporter = nodemailer.createTransport({
-      host: HOST,
-      port: Number(PORT) || 587,
-      auth: { user: USER, pass: PASS },
-    });
-
     const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset/${rawToken}`;
-    await transporter.sendMail({
-      to: user.email,
-      from: 'FinDesk <hello@findesk.com>',
+    await sendEmail({
+      toEmail: user.email,
+      toName: user.name || user.email,
       subject: 'Password reset request',
-      html: `
-        <div style="text-align: center; margin-bottom: 16px;">
-          ${fs.existsSync(logoPath) ? '<img src="cid:findesk-logo" alt="FinDesk" style="width: 60px;" />' : ''}
-        </div>
+      htmlContent: `
         <p>You requested for password reset from FinDesk application</p>
         <h5>Please click this <a href="${resetUrl}">link</a> to reset your password</h5>
         <p>Link not clickable?, copy and paste the following url in your address bar.</p>
         <p>${resetUrl}</p>
         <p>If this was a mistake, just ignore this email and nothing will happen.</p>
       `,
-      attachments: fs.existsSync(logoPath)
-        ? [{ filename: 'logo.png', path: logoPath, cid: 'findesk-logo' }]
-        : [],
     });
 
     return res.json({ message: 'check your email' });

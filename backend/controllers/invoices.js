@@ -127,7 +127,7 @@ export const updateInvoice = async (req, res) => {
     const updatedInvoice = await InvoiceModel.findByIdAndUpdate(
       _id,
       { ...invoice, _id },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     return res.json(updatedInvoice);
